@@ -1,16 +1,24 @@
 import { Mastra } from '@mastra/core/mastra';
 import { LibSQLStore } from '@mastra/libsql';
 import { MastraAuthBetterAuth } from '@mastra/auth-better-auth';
-import { portalAgent } from './agents/portal-agent';
+import { managementAgent } from './agents/management-agent';
 import { agentAuth, agentPrisma } from './auth';
+import { loadConfig } from './config';
+import { legislationVector } from './vector-store';
+
+const config = loadConfig();
 
 /**
- * Mastra instance (DESIGN §6.2) — PHASE 3: BetterAuth shared-session auth.
+ * Mastra instance — NIPP property-management agent.
  *
- * The server verifies the portal's session cookie on every request
+ * Auth: the server verifies the portal's session cookie on every request
  * (`MastraAuthBetterAuth` + the thin `agentAuth` instance in ./auth.ts).
  * A cookie minted by the portal at :3000 is valid here because both apps
  * share BETTER_AUTH_SECRET and the same PostgreSQL database.
+ *
+ * Storage: one LibSQL file (MASTRA_DB_URL, default <project root>/mastra.db)
+ * holds BOTH agent storage (memory/threads) and the legislation vector index —
+ * SQLite vector search, zero extra infrastructure.
  */
 
 const mastraAuth = new MastraAuthBetterAuth({
@@ -18,15 +26,14 @@ const mastraAuth = new MastraAuthBetterAuth({
   // Everything under /api/* is protected by default (Mastra server default).
   // These stay open; there is no sign-in in this app — unauthenticated users
   // are redirected to the portal's login page from the chat UI.
-  public: ['/health'],
-  // Memory/thread scoping: one thread per portal user (DESIGN §5.5.4).
+  public: ['/health', '/ai-agent-health'],
+  // Memory/thread scoping: one thread per portal user.
   mapUserToResourceId: (user) => user?.user?.id,
-  // v1 gate: any authenticated, non-banned portal user (DESIGN §5.5.3).
+  // v1 gate: any authenticated, non-banned portal user.
   // The ban flag is a custom User column — BetterAuth's getSession() returns
   // only the base user shape, so we read the live row via agentPrisma
   // (mirrors the portal's enforceBanStatus semantics: an active ban rejects;
-  // an expired ban is treated as lifted — the portal lifts the flag itself on
-  // the user's next sign-in; we only verify, never write).
+  // an expired ban is treated as lifted).
   async authorizeUser(user) {
     const id = user?.user?.id;
     if (!id) return false;
@@ -49,14 +56,18 @@ const mastraAuth = new MastraAuthBetterAuth({
 export const mastra = new Mastra({
   storage: new LibSQLStore({
     id: 'mastra-storage',
-    url: 'file:/Users/johnlynas/dev/mastra-nipp-agent/mastra.db',
+    url: config.dbUrl,
   }),
-  agents: { portalAgent },
+  // Legislation vector index (RAG) — shared file with agent storage.
+  vectors: { legislationVector },
+  // Registered under its id so `mastra.getAgent('management-agent')` and the
+  // chat route's AGENT_ID resolve (Mastra keys agents by map key, not agent.id).
+  agents: { 'management-agent': managementAgent },
   server: {
     auth: mastraAuth,
     // Portal origin may call the Mastra API cross-origin with cookies
-    // (chat UI at :3001 is same-origin; Studio / programmatic calls from the
-    // portal at :3000 need credentials CORS). DESIGN §5.5.3.
+    // (chat UI at :3002 is same-origin; Studio / programmatic calls from the
+    // portal at :3000 need credentials CORS).
     cors: {
       origin: 'http://localhost:3000',
       credentials: true,

@@ -56,7 +56,7 @@ export function messageToMarkdown(message: UIMessage): string {
 }
 
 /** Serialize a whole conversation to a markdown document. */
-export function chatToMarkdown(messages: UIMessage[], title = 'NIPP Portal Agent — chat export'): string {
+export function chatToMarkdown(messages: UIMessage[], title = 'NIPP Property Management Agent — chat export'): string {
   const header = `# ${title}\n\n> Exported ${new Date().toISOString()}\n`;
   if (messages.length === 0) return `${header}\n_No messages._\n`;
   return `${header}\n${messages.map(messageToMarkdown).join('\n')}`;

@@ -69,7 +69,7 @@ describe('messageToMarkdown', () => {
 describe('chatToMarkdown', () => {
   it('adds a title header and export timestamp', () => {
     const md = chatToMarkdown([textMessage('user', 'hi')]);
-    expect(md).toContain('# NIPP Portal Agent — chat export');
+    expect(md).toContain('# NIPP Property Management Agent — chat export');
     expect(md).toMatch(/Exported \d{4}-\d{2}-\d{2}T/);
   });
 

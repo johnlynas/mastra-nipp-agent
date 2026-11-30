@@ -24,13 +24,18 @@ describe('org tool — target org id normalization', () => {
   it.each([
     ['get', 'orgId'],
     ['update', 'orgId'],
-    ['delete', 'orgId'],
+    // delete targets the dashboard hard-delete endpoint, which takes `id`
+    ['delete', 'id'],
   ])('admin %s: `id` is rewritten to `%s` (the endpoint path param)', async (action, target) => {
     calls.length = 0;
     const [toolId, payload] = await run({ action, id: 'org-123' });
-    expect(toolId).toBe(action === 'delete' ? 'org_delete' : `org_${action}_admin`);
+    // delete dispatches to the dashboard hard-delete endpoint (org_delete_dash);
+    // the bare org_delete id no longer exists (see d29236e).
+    expect(toolId).toBe(action === 'delete' ? 'org_delete_dash' : `org_${action}_admin`);
     expect(payload[target]).toBe('org-123');
-    expect(payload.id).toBeUndefined();
+    // When the endpoint's path param IS `id` (delete), it stays as-is;
+    // otherwise the rewrite drops the original `id`.
+    if (target !== 'id') expect(payload.id).toBeUndefined();
   });
 
   it.each([

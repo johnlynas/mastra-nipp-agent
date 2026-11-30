@@ -1,5 +1,5 @@
 /* ============================================================
-   NIPP Portal Agent — chat client
+   NIPP Property Management Agent — chat client
    Shares the portal's Neutral-Modern world (nipp-0111): near-white
    canvas, slate ink hierarchy, deep navy for dark chrome (user
    bubbles, code blocks), one amber reserved as THE functional
@@ -761,4 +761,50 @@ mark.mark-active {
   justify-content: flex-end;
   gap: 0.5rem;
   margin-top: 1.1rem;
+}
+
+/* ============================================================
+   Legislation citation badges (RAG results)
+   ============================================================ */
+
+.citation-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.5rem 0.6rem 0.6rem;
+  border-top: 1px solid var(--slate-200);
+}
+
+.citation-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--slate-200);
+  border-radius: 999px;
+  background: var(--canvas);
+  font-size: 0.72rem;
+}
+
+.citation-badge a {
+  color: var(--navy-700);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.citation-badge a:hover {
+  text-decoration: underline;
+}
+
+.citation-badge-amend {
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: var(--slate-100);
+  color: var(--slate-600) !important;
+  font-size: 0.65rem !important;
+  font-weight: 600;
+}
+
+.citation-badge-amend:hover {
+  background: var(--slate-200);
 }

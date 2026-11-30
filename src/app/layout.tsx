@@ -8,7 +8,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'NIPP Portal Agent',
+  title: 'NIPP Property Management Agent',
   description: 'AI agent for the NIPP property-management portal',
 };
 

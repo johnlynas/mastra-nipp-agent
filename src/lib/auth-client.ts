@@ -3,12 +3,12 @@
  *
  * DESIGN's sketch used a client-side `better-auth/react` instance pointed at the
  * portal origin. That does not work in this deployment: the portal's BetterAuth
- * instance has no `trustedOrigins` entry for :3001, so its `/api/auth/*` routes
+ * instance has no `trustedOrigins` entry for :3002, so its `/api/auth/*` routes
  * send NO CORS headers (verified 2026-11-11) and the browser blocks any
  * cross-origin fetch from the chat page.
  *
  * The BetterAuth session cookie is host-scoped (`localhost`), so the same cookie
- * the portal sets at :3000 is ALSO sent to this app at :3001 — which is exactly
+ * the portal sets at :3000 is ALSO sent to this app at :3002 — which is exactly
  * how `MastraAuthBetterAuth` verifies it on the Mastra server (Phase 3). The
  * chat UI therefore checks the session SERVER-SIDE, same-origin:
  *

@@ -1,14 +1,20 @@
 # mastra-nipp-agent
 
-A Mastra AI agent that controls the **NIPP property-management portal** through
-its REST API — using the existing Portal MCP server as the bridge. You ask in
-plain language ("list work orders for Test Tenant", "ban that user"), the agent
-picks the right tool, and the portal's own RBAC enforces every call.
+A Mastra AI agent for the **NIPP property-management portal** in Northern
+Ireland, with two capabilities:
 
-This repo is currently in its **planning stage**: it contains the design, the
-multi-phase implementation plan, and the ground-truth tool mapping that Phase 5
-will build from. The agent code lands here as the phases are executed (see
-[docs/PLAN.md](./docs/PLAN.md)).
+1. **Portal operations** — controls the portal through its REST API (via the
+   Portal MCP server). You ask in plain language ("list work orders for Test
+   Tenant", "ban that user"), the agent picks the right tool, and the portal's
+   own RBAC enforces every call.
+2. **NI property-legislation RAG** — answers legal questions (tenancy deposits,
+   notice to quit, fitness certificates, rent control, …) from a vector index
+   of Northern Ireland housing/property statutes, citing the exact provision
+   and its legislation.gov.uk source. See [Legislation RAG](#legislation-rag).
+
+The design lives in [docs/DESIGN.md](./docs/DESIGN.md); the original
+multi-phase plan is in [docs/PLAN.md](./docs/PLAN.md), and the ground-truth
+tool mapping in [docs/domain-mapping.json](./docs/domain-mapping.json).
 
 ## How it fits together
 
@@ -16,10 +22,12 @@ will build from. The agent code lands here as the phases are executed (see
 graph TB
     UI["Chat UI<br/>Next.js + AI Elements"] -->|"Bearer token (primary)<br/>/ session cookie"| AGENT
 
-    subgraph "mastra-nipp-agent (:3001) — this repo"
-        AGENT["Portal Agent<br/>(Mastra, Ollama 27B)"]
+    subgraph "mastra-nipp-agent (:3002) — this repo"
+        AGENT["Management Agent<br/>(Mastra, Ollama 27B)"]
         TOOLS["15 domain tools<br/>grouped by service"]
+        LEGTOOL["legislation tool<br/>(RAG query + rerank)"]
         MCP_CLIENT["MCPClient<br/>(Streamable HTTP)"]
+        VEC[("mastra.db — LibSQL<br/>agent storage +<br/>vector index")]
         AUTH["BetterAuth verification<br/>(shared secret + DB with portal)"]
     end
 
@@ -34,10 +42,12 @@ graph TB
 
     UI -.->|"sign in once"| PORTAL
     AGENT --> TOOLS --> MCP_CLIENT --> MCP_SERVER --> PORTAL --> DB
+    AGENT --> LEGTOOL --> VEC
     AUTH -.->|verify session| DB
 
     style AGENT fill:#fff3e0
     style TOOLS fill:#fce4ec
+    style LEGTOOL fill:#e8f5e9
     style MCP_SERVER fill:#e8f5e9
     style PORTAL fill:#f3e5f5
 ```
@@ -64,6 +74,65 @@ it authenticates through two doors (in order):
    non-secure name `getSession()` reads — so cookie auth works in both dev and
    prod instead of silently 401-ing.
 
+## Legislation RAG
+
+The `legislation` tool grounds legal answers in retrieved statutory text
+instead of model memory. It searches a vector index of Northern Ireland
+property and housing law — Property (NI) Order 1997, Private Tenancies (NI)
+Order 2006, Private Tenancies Act (NI) 2022, the Housing (NI) Orders
+1981/1983/1986/1988/1992, the Housing (Amendment) Acts 2010/2011, and the
+Conveyancing Act 1881 — all sourced from legislation.gov.uk.
+
+```mermaid
+flowchart LR
+    subgraph "Ingest (offline, npm run seed:law)"
+        J["Corpus JSONL<br/>{text, metadata}<br/>act · section · status<br/>sourceUrl"] --> P1["Dedup across Acts<br/>(principal Order wins)"]
+        P1 --> P2["Drop amending-Act<br/>wrapper sections (>70%<br/>already indexed)"]
+        P2 --> P3["Chunk ~1000 chars<br/>(150 overlap, header<br/>carry-over)"]
+        P3 --> E["Embed via Ollama<br/>nomic-embed-text (768d)"]
+        E --> V[("mastra.db — LibSQL<br/>ni_legislation index<br/>(cosine)")]
+    end
+
+    subgraph "Query (per user question)"
+        Q["queryText + optional<br/>metadata filter<br/>{act, section}"] --> S["Vector search<br/>(wider candidate pool)"]
+        S --> R{"Reranker<br/>enabled?"}
+        R -->|yes| RS["LLM relevance scorer<br/>(same local Ollama model)<br/>top-K 5"]
+        R -->|no| T
+        RS --> T["Top chunks + metadata:<br/>act, section, statutory text,<br/>legislation.gov.uk sourceUrl,<br/>relatedSources (amending Acts)"]
+    end
+
+    V -.->|"candidates"| S
+    T --> A["Agent cites Act +<br/>section verbatim;<br/>chat UI renders<br/>citation badges"]
+```
+
+Design notes:
+
+- **One database, zero extra infrastructure.** The vector index lives in the
+  same LibSQL file as agent storage (`MASTRA_DB_URL`, default
+  `<project root>/mastra.db`) — SQLite vector search, no separate vector DB.
+- **Reranking disambiguates overlapping provisions.** Several Acts carry
+  copies of the same article (e.g. Article 5ZC in both the 2006 Order and the
+  2022 Act). LibSQL fetches a wider candidate pool by cosine similarity, then
+  an LLM relevance scorer on the same local Ollama model re-scores each
+  candidate against the exact question (weights: semantic 0.5 / vector 0.3 /
+  position 0.2) before the top-K reaches the agent. Disable with
+  `RERANKER_ENABLED=false` for lower latency.
+- **Citations, not vibes.** Every result carries `act`, `section`, `status`,
+  the legislation.gov.uk `sourceUrl`, and `relatedSources` (amending-Act
+  links). The agent is instructed to cite these verbatim and never answer a
+  legal question from memory; the chat UI renders them as clickable citation
+  badges. If retrieval finds nothing relevant, the agent says so.
+- **Deterministic ingestion.** Chunk IDs are content-derived hashes, so
+  `npm run seed:law` is idempotent — re-running overwrites cleanly. Pass
+  `--rebuild` to drop and recreate the index first.
+
+```bash
+# (Re)seed the legislation index — needs Ollama running
+npm run seed:law                          # uses the bundled data/ corpus
+npm run seed:law path/to/corpus.jsonl     # explicit corpus
+npm run seed:law --rebuild                # clean rebuild
+```
+
 ## What's in this repo
 
 ```mermaid
@@ -76,10 +145,13 @@ graph LR
     subgraph "scripts/"
         C["check-mapping-coverage.py<br/>drift check vs live server"]
         PR["probe-mcp-tools.sh<br/>dump live tool list"]
+        SL["seed-legislation.ts<br/>ingest RAG corpus"]
+        SM["smoke.mts<br/>load agent, probe RAG store"]
     end
     D --> P
     M --> P
     C --> M
+    SL --> SM
 ```
 
 | Path | What it is |
@@ -87,8 +159,12 @@ graph LR
 | [docs/DESIGN.md](./docs/DESIGN.md) | The full design: system architecture, tool-grouping strategy, BetterAuth shared-session auth, security model, risks. Read this first. |
 | [docs/PLAN.md](./docs/PLAN.md) | The multi-phase implementation plan (Phases 1–9), each with steps, acceptance criteria, and a commit checkpoint. This is the working checklist. |
 | [docs/domain-mapping.json](./docs/domain-mapping.json) | Ground truth: every one of the 177 live MCP tool IDs mapped to a domain-tool action (or explicitly deferred to v2). Generated from a live `tools/list` call on 2026-11-10. |
+| [src/mastra/tools/legislation-tool.ts](./src/mastra/tools/legislation-tool.ts) | The `legislation` RAG tool — vector query + optional LLM reranker over the NI legislation index. See [Legislation RAG](#legislation-rag). |
+| [src/mastra/ingest-legislation.ts](./src/mastra/ingest-legislation.ts) | The 5-pass ingestion pipeline (dedup → wrapper drop → chunk → embed → upsert) behind `npm run seed:law`. |
 | [scripts/check-mapping-coverage.py](./scripts/check-mapping-coverage.py) | Probes the live MCP server and verifies the mapping still covers every tool — exits non-zero on drift. Run it after any portal OpenAPI spec change, before Phase 5. |
 | [scripts/probe-mcp-tools.sh](./scripts/probe-mcp-tools.sh) | Dumps the MCP server's current tool list to `/tmp/mcp_tools_raw.txt` for debugging. |
+| [scripts/seed-legislation.ts](./scripts/seed-legislation.ts) | CLI wrapper for the RAG ingestion pipeline (`npm run seed:law`). Idempotent; `--rebuild` for a clean index. |
+| [scripts/smoke.mts](./scripts/smoke.mts) | Loads the Mastra instance, lists agents/tools, probes the RAG store — quick sanity check after config changes. |
 
 ## Dependencies (sibling repos / services)
 
@@ -96,9 +172,13 @@ graph LR
 |---------|-------|------|
 | NIPP portal (`nipp-0111`) | `:3000` | The app being controlled; owns login, RBAC, all business logic |
 | Portal MCP server (`mastra-nipp-mcp`) | `:4112` | Translates MCP tool calls into authenticated portal API requests |
-| Ollama | `:11434` | Local LLM — `Swift-Qwen3.8-27B-Q4_K_S:latest` |
+| Ollama | `:11434` | Local LLM — chat model `Swift-Qwen3.8-27B-Q4_K_S:latest`, plus the embedding model (`nomic-embed-text`) for the RAG index |
+| Legislation corpus (JSONL) | `data/ni_legislation_chunks.jsonl` | Pre-chunked NI property/housing statutes — offline input to `npm run seed:law` only; not needed at runtime |
 
-The agent runs on **`:3001`**. Start order: portal → MCP server → agent.
+The agent runs on **`:3002`**. Start order: portal → MCP server → Ollama →
+agent. The legislation vector index must have been seeded at least once
+(`npm run seed:law`) before legal questions work — the health probe reports it
+as degraded until then.
 
 ## Environment variables
 
@@ -108,14 +188,21 @@ local dev layout (portal `:3000`, MCP server `:4112`, Ollama `:11434`).
 
 | Variable | Default | Meaning |
 |----------|---------|---------|
-| `OLLAMA_BASE_URL` | `http://localhost:11434/v1` | Ollama's OpenAI-compatible Chat Completions endpoint |
-| `OLLAMA_MODEL` | `Swift-Qwen3.8-27B-Q4_K_S:latest` | Model ID — no `ollama/` prefix; it is added in code (DESIGN §4.1) |
+| `OLLAMA_BASE_URL` | `http://localhost:11434/v1` | Ollama's OpenAI-compatible Chat Completions endpoint (also serves embeddings) |
+| `OLLAMA_MODEL` | `Swift-Qwen3.8-27B-Q4_K_S:latest` | Chat model ID — no `ollama/` prefix; it is added in code |
 | `PORTAL_MCP_URL` | `http://localhost:4112/api/mcp/nipp-portal/mcp` | Streamable HTTP endpoint of the portal MCP server — where every domain tool call goes |
+| `EMBEDDING_MODEL` | `nomic-embed-text` | Ollama embedding model for the RAG index — no `ollama/` prefix; added in code |
+| `EMBEDDING_DIMENSIONS` | `768` | Must match the embedding model's output dimension (and the existing index) |
+| `RAG_INDEX_NAME` | `ni_legislation` | Vector index name inside `mastra.db` |
+| `LEGISLATION_SOURCE_PATH` | bundled `data/ni_legislation_chunks.jsonl` | Pre-chunked legislation corpus (JSONL: `{text, metadata}`) — input to `npm run seed:law` only; set a path to ingest a different corpus |
+| `RERANKER_ENABLED` | `true` | LLM relevance scorer over retrieved candidates; adds one local-model call per legislation query — set `false` for lower latency |
+| `RERANKER_TOP_K` | `5` | Final number of chunks returned after reranking |
+| `MASTRA_DB_URL` | `file:<project root>/mastra.db` | LibSQL file holding agent storage **and** the legislation vector index (resolved from code, not cwd) |
 | `BETTER_AUTH_SECRET` | — *(no default)* | **Must be byte-identical to the portal's** — session verification key. Rotation means updating both apps and restarting both |
 | `BETTER_AUTH_URL` | `http://localhost:3000` | Portal origin (session cookie base) |
 | `DATABASE_URL` | — *(no default)* | **Must be the portal's PgBouncer pooler URL** (not a direct Postgres connection) — shared session DB for BetterAuth verification and the ban-status check. If this fails to connect, auth fails closed: every request 401s |
 | `NEXT_PUBLIC_PORTAL_URL` | `http://localhost:3000` | Client-side login redirect target shown in the sign-in banner |
-| `PORT` | `3001` | Dev server port (portal uses 3000, MCP server 4112) |
+| `PORT` | `3002` | Dev server port (portal uses 3000, MCP server 4112) |
 
 ### The two shared values that must match the portal
 
@@ -132,27 +219,34 @@ both come straight from the portal's `.env`:
 
 The agent exposes a public, unauthenticated liveness/readiness probe at
 **`GET /ai-agent-health`** (root-level, like the MCP server's `/mcp-health`).
-It reports `storage` (its own LibSQL store) — amber/degraded when down, since
-the service keeps working without it. A dead process is the only red state:
+It reports two checks: `storage` (the agent's LibSQL store) and `legislation`
+(the RAG vector index in the same file — degraded when missing/empty, i.e.
+before the first `npm run seed:law`). Both are amber/degraded when down, since
+the service keeps working without them (portal tools work without the index;
+legal questions just can't be answered). A dead process is the only red state:
 the probe returns 200 for healthy/degraded and 503 is reserved for a future
 critical classification.
 
-## Getting started (once implementation begins)
+## Getting started
 
 ```bash
-# 1. Read the docs
-open docs/DESIGN.md   # what we're building and why
-open docs/PLAN.md     # how, in which order, and what "done" means
+# 1. Configure
+cp .env.example .env   # fill in BETTER_AUTH_SECRET + DATABASE_URL from the portal's .env
 
-# 2. Verify your environment matches the plan's assumptions
-python3 scripts/check-mapping-coverage.py   # needs portal + MCP server running
+# 2. Seed the legislation index (needs Ollama running)
+npm run seed:law
+
+# 3. Run
+npm run dev            # agent on :3002 — start order: portal → MCP server → Ollama → agent
 ```
 
-Then follow Phase 1 of [docs/PLAN.md](./docs/PLAN.md) — each phase ends with a
-named commit checkpoint, so the git history doubles as progress tracking.
+Sanity checks: `curl localhost:3002/ai-agent-health` (both checks green), and
+`npx tsx scripts/smoke.mts` to load the Mastra instance, list agents/tools,
+and probe the RAG store.
 
 ## Recent changes
 
+- **NI property-legislation RAG** (uncommitted). New `legislation` tool: LibSQL vector index of NI housing/property statutes, Ollama embeddings (`nomic-embed-text`), optional LLM reranker, 5-pass ingestion pipeline behind `npm run seed:law`, and the health probe's new `legislation` check. Agent renamed Portal → Management Agent; port moved to `:3002`. See [Legislation RAG](#legislation-rag).
 - **Public `/ai-agent-health` endpoint** (`3b865ee`). Root-level liveness/readiness probe modeled on the MCP server's `/mcp-health`: reports `storage` (LibSQL), amber/degraded when down — a dead process is the only red state. See [Health probe](#health-probe).
 - **Two-doored session auth for the embedded chat UI** (`3ab916b`). Added
   better-auth's `bearer()` plugin so the portal can pass a live session token

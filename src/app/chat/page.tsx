@@ -80,6 +80,84 @@ function previewOutput(output: unknown): string {
   }
 }
 
+/** One legislation source as returned by the `legislation` RAG tool. */
+interface LegislationSource {
+  id?: string;
+  score?: number;
+  metadata?: {
+    act?: string;
+    section?: string;
+    sectionTitle?: string;
+    sourceUrl?: string;
+    relatedSources?: string[];
+  };
+}
+
+/** Extract legislation citation sources from a tool part's output. */
+function extractLegislationSources(output: unknown): LegislationSource[] {
+  if (!output || typeof output !== 'object') return [];
+  const o = output as { sources?: unknown };
+  const arr = Array.isArray(o.sources) ? o.sources : [];
+  const seen = new Set<string>();
+  const collected: LegislationSource[] = [];
+  for (const src of arr) {
+    if (!src || typeof src !== 'object') continue;
+    const meta = (src as { metadata?: Record<string, unknown> }).metadata ?? {};
+    const act = typeof meta.act === 'string' ? meta.act : '';
+    const section = typeof meta.section === 'string' ? meta.section : '';
+    const sourceUrl = typeof meta.sourceUrl === 'string' ? meta.sourceUrl : '';
+    if (!sourceUrl) continue;
+    const key = `${act}::${section}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    collected.push({
+      id: typeof src.id === 'string' ? src.id : undefined,
+      score: typeof src.score === 'number' ? src.score : undefined,
+      metadata: {
+        act,
+        section,
+        sectionTitle: typeof meta.sectionTitle === 'string' ? meta.sectionTitle : '',
+        sourceUrl,
+        relatedSources: Array.isArray(meta.relatedSources)
+          ? (meta.relatedSources as string[]).filter((u) => typeof u === 'string')
+          : [],
+      },
+    });
+  }
+  return collected;
+}
+
+/** Clickable legislation.gov.uk citation badges for RAG results. */
+function LegislationCitations({ sources }: { sources: LegislationSource[] }) {
+  if (sources.length === 0) return null;
+  return (
+    <div className="citation-badges">
+      {sources.map((src) => {
+        const meta = src.metadata!;
+        return (
+          <div key={meta.sourceUrl} className="citation-badge" title={meta.sectionTitle || undefined}>
+            <a href={meta.sourceUrl} target="_blank" rel="noopener noreferrer">
+              {meta.act} — Art/Sec {meta.section} ↗
+            </a>
+            {meta.relatedSources?.map((relUrl, i) => (
+              <a
+                key={relUrl}
+                href={relUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="citation-badge-amend"
+                title="Amending Act provision"
+              >
+                Amend {i + 1} ↗
+              </a>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function ToolBlock({ part, query }: { part: ToolPart; query: string }) {
   const [open, setOpen] = useState(false);
   const name = toolNameOf(part);
@@ -127,6 +205,10 @@ function ToolBlock({ part, query }: { part: ToolPart; query: string }) {
             </>
           )}
         </pre>
+      )}
+      {/* Clickable legislation.gov.uk citations for RAG results */}
+      {name === 'legislation' && part.state === 'output-available' && (
+        <LegislationCitations sources={extractLegislationSources(part.output)} />
       )}
     </div>
   );
@@ -245,7 +327,7 @@ function MessageView({ message, query }: { message: UIMessage; query: string }) 
 function SignInBanner({ reason }: { reason?: string }) {
   return (
     <div className="banner">
-      <h1>NIPP Portal Agent</h1>
+      <h1>NIPP Property Management Agent</h1>
       <p>
         {reason ?? 'Sign in to the portal to chat with the agent.'} The session
         is shared with the NIPP portal — sign in once there and come back.
@@ -510,7 +592,7 @@ export default function ChatPage() {
   return (
     <main className="chat-main">
       <header className="chat-header">
-        <h1>NIPP Portal Agent</h1>
+        <h1>NIPP Property Management Agent</h1>
         <div className="chat-search" role="search">
           <label htmlFor="chat-search-input" className="sr-only">
             Search this conversation

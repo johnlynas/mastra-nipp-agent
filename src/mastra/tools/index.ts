@@ -18,6 +18,7 @@ export { calendarTool } from './calendar-tool';
 export { jobsTool } from './jobs-tool';
 export { systemTool } from './system-tool';
 export { securityTool } from './security-tool';
+export { legislationTool } from './legislation-tool';
 
 import { orgTool } from './org-tool';
 import { userTool } from './user-tool';
@@ -34,8 +35,9 @@ import { calendarTool } from './calendar-tool';
 import { jobsTool } from './jobs-tool';
 import { systemTool } from './system-tool';
 import { securityTool } from './security-tool';
+import { legislationTool } from './legislation-tool';
 
-/** All 15 domain tools, keyed by id — ready to spread onto the agent. */
+/** All 16 tools, keyed by id — ready to spread onto the agent. */
 export const domainTools = {
   org: orgTool,
   user: userTool,
@@ -52,4 +54,5 @@ export const domainTools = {
   jobs: jobsTool,
   system: systemTool,
   security: securityTool,
+  legislation: legislationTool,
 };

@@ -9,7 +9,7 @@ import { PrismaClient } from '@prisma-gen/client';
  *
  * Verification ONLY: it shares the portal's `BETTER_AUTH_SECRET` and the same
  * PostgreSQL database, so a session cookie minted by the portal at :3000 is
- * cryptographically valid here at :3001. No sign-in routes are mounted (the
+ * cryptographically valid here at :3002. No sign-in routes are mounted (the
  * portal owns those) — this instance exists so `MastraAuthBetterAuth` can call
  * `auth.api.getSession()` against incoming cookies, and so ban checks in
  * `authorizeUser` have a live DB to read user rows from.

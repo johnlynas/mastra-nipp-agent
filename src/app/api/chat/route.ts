@@ -9,8 +9,9 @@ import { getPortalSessionUser } from '@/lib/auth-client';
  * Streaming chat endpoint (PHASE 6, DESIGN §5.5.2/§6.2).
  *
  * Browser → POST /api/chat (portal session cookie) → handleChatStream →
- * portalAgent → domain tools → MCP server → portal API. The response is an
- * AI SDK v7 UI message stream consumed by `useChat` in src/app/chat/page.tsx.
+ * managementAgent → domain tools (+ legislation RAG tool) → MCP server →
+ * portal API. The response is an AI SDK v7 UI message stream consumed by
+ * `useChat` in src/app/chat/page.tsx.
  *
  * Auth is enforced HERE, not just by the Mastra server adapter (acceptance
  * criterion: POST /api/chat without cookie → 401). This route is a plain Next
@@ -25,7 +26,7 @@ import { getPortalSessionUser } from '@/lib/auth-client';
  * any of this — only messages/trigger/resumeData are read from it.
  */
 
-const AGENT_ID = 'portal-agent';
+const AGENT_ID = 'management-agent';
 
 export async function POST(req: Request) {
   const user = await getPortalSessionUser(req);
