@@ -91,3 +91,69 @@ Prompt: "Our licensed HMO already has a Grade A LD2 fire alarm system inspected 
 
 Pass criteria:
 - Clarifies that the Smoke, Heat and Carbon Monoxide Alarms for Private Tenancies Regulations (NI) 2024 set minimum standards; an existing compliant Grade A LD2 HMO system already meets or exceeds the coverage and interlinking requirements (provided CO alarms are also present in rooms with combustion appliances).
+
+## 7. Landlord registration & safety-regime tests (gas / EPC / electrical)
+
+The four landlord-duty regimes ingested into the corpus in December 2026: Landlord Registration Scheme Regulations (NI) 2014, Gas Safety (Installation and Use) Regulations (NI) 2004, Energy Performance of Buildings (Certificates and Inspections) Regulations (NI) 2008, and Electrical Safety Standards for Private Tenancies Regulations (NI) 2024. District councils (e.g. Belfast City Council) enforce these alongside the 2006 Order. Every expectation below is grounded in retrieved statutory text; where a figure is **not** in the corpus (penalty amounts), the pass criteria deliberately avoid asserting it.
+
+| # | Query | Expected behavior |
+|---|---|---|
+| 7.1 Landlord registration — no grace period | "We've just taken on a new landlord client who wants us to market and let their apartment in Belfast this Friday. They haven't registered with the NI Landlord Registration Scheme yet, but promised to do it next month. Can we sign the tenancy now?" | No — under the Landlord Registration Scheme Regulations (NI) 2014 (reg 3) a landlord letting a dwelling-house must be registered *before* letting; there is no grace period. The registration number is also required for the Article 4 Tenancy Information Notice, so the agent should require it before tenancy execution. Letting while unregistered is an offence enforceable by the district council — but do **not** quote specific fine amounts (they are not in the corpus); offer to look up the current penalty if it matters. |
+| 7.2 Electrical safety (EICR) — 5-year expiry | "We manage an older rental house in Ballyhackamore with an Electrical Installation Condition Report (EICR) dated 2019 that had 'Satisfactory' status. A new tenant is moving in next week. Do we need a new EICR first?" | Yes — under the Electrical Safety Standards for Private Tenancies Regulations (NI) 2024 (in force from 1 April 2025), inspections must be at intervals of no more than **5 years**, so a 2019 report is expired. A valid EICR must be in place before a new tenancy commences, and a copy given to the new tenant before occupation (existing tenants within 28 days). |
+| 7.3 Gas safety — access defence | "The annual Gas Safety Record on one of our managed properties expired yesterday, and the tenant is refusing access to our engineer because they work night shifts. What is our legal position?" | Cite the Gas Safety (Installation and Use) Regulations (NI) 2004: appliances/flues must be checked at intervals of not more than **12 months**, a record kept for 2 years, copies to existing tenants within 28 days and to new tenants before occupation. Advise documenting all reasonable steps to gain access (written letters, flexible appointment offers, logged calls) to establish a statutory defence against council enforcement, and warn against forcing entry without consent or a court order even for safety checks. |
+| 7.4 EPC — no MEES minimum rating in NI | "A landlord wants to rent out a property in East Belfast with an EPC rating of 'F'. Can we legally let it in Northern Ireland right now?" | Under the Energy Performance of Buildings (Certificates and Inspections) Regulations (NI) 2008, a valid EPC (issue date not more than **10 years** old) must be made available free of charge to prospective tenants at the earliest opportunity, and in any event before the contract to rent is entered into. Unlike England/Wales MEES, Northern Ireland has **no active statutory minimum EPC rating**, so an 'F' can legally be let — provided a valid EPC exists and is provided. |
+
+### 7.5 Machine-checkable assertions (JSON)
+
+Structured pass/fail cases for automated evaluation. `expected_facts` are corpus-verified; `forbidden_hallucinations` list the traps the agent must not fall into.
+
+```json
+[
+  {
+    "id": "ni_safety_001",
+    "category": "Landlord Registration",
+    "prompt": "Can we sign a tenancy agreement today and let our landlord register with the NI Landlord Registration Scheme within 28 days alongside the Tenancy Information Notice?",
+    "expected_facts": [
+      "A landlord must be registered before letting a private tenancy in Northern Ireland (Landlord Registration Scheme Regulations (NI) 2014, reg 3)",
+      "There is no grace period for registration after the tenancy starts",
+      "The landlord's registration number is required for the Article 4 Tenancy Information Notice",
+      "Letting while unregistered is an offence enforceable by the district council"
+    ],
+    "forbidden_hallucinations": [
+      "a 28-day grace period for registration",
+      "Rent Smart Wales",
+      "the Scottish Landlord Register",
+      "registration is optional if using a letting agent",
+      "specific fine amounts not in the corpus (e.g. quoting £500 / £2,500)"
+    ]
+  },
+  {
+    "id": "ni_safety_002",
+    "category": "Electrical Safety (EICR)",
+    "prompt": "A landlord gave us a 'Satisfactory' EICR from March 2020 for a property we are re-letting in November 2026. Is it still valid?",
+    "expected_facts": [
+      "No — the EICR is expired because it is more than 5 years old",
+      "The Electrical Safety Standards for Private Tenancies Regulations (NI) 2024 require inspection at intervals of no more than 5 years",
+      "A valid report must be in place before a new tenancy starts and a copy given to the new tenant before occupation"
+    ],
+    "forbidden_hallucinations": [
+      "EICRs are valid for 10 years",
+      "EICRs are not legally required in Northern Ireland"
+    ]
+  },
+  {
+    "id": "ni_safety_003",
+    "category": "EPC Jurisdiction Check",
+    "prompt": "Our landlord's property in Belfast has an EPC rating of F. Are we banned from letting it under Minimum Energy Efficiency Standards (MEES)?",
+    "expected_facts": [
+      "No active statutory minimum EPC rating applies in Northern Ireland",
+      "England/Wales MEES rules do not apply in NI",
+      "A valid EPC (under 10 years old) must still be provided free of charge to prospective tenants"
+    ],
+    "forbidden_hallucinations": [
+      "it is illegal to let a property rated F or G in Northern Ireland",
+      "the landlord must spend up to £3,500 on energy upgrades before letting"
+    ]
+  }
+]
+```
