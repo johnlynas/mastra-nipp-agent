@@ -74,10 +74,30 @@ Three artifacts of how the corpus was built change how you read results:
 3. **Schedules reuse section numbers.** Schedule provisions are numbered "1", "2", … just like main sections, so a bare `{"section": "1"}` filter matches many unrelated provisions across Acts. **Always filter with act + section together, never section alone.**
 
 ## 6. Citation rules
-[To be written]
+
+- **Cite every provision you rely on:** Act name + Article/Section number, taken verbatim from the result metadata (`act`, `section`), plus the `sourceUrl` (legislation.gov.uk) so the user can verify it.
+- **Mention `relatedSources` when present** — they are amending-Act links showing the same text was amended elsewhere; a one-line provenance note is enough.
+- **Rely strictly on retrieved statutory text.** Quote or closely paraphrase only what came back in `text`. If the search does not return a relevant provision, say so — never invent sections, article numbers, or rules you have not retrieved.
+- **Separate law from advice.** Practical guidance for property managers (e.g. "so the notice period is X") is fine when it follows directly from the cited text; label anything beyond the statutory text as general guidance, not law.
 
 ## 7. Few-shot examples
-[To be written]
+
+**A. General question, no filter**
+"How much can a landlord charge for a tenancy deposit in NI?"
+1. `legislation` `{ queryText: "maximum tenancy deposit a landlord may require from a tenant" }`
+2. Read the top results; if the provision spans chunks, note the `chunkIndex` and re-query with a more specific text if the limit isn't in the returned part.
+3. Answer with the rule, citing Act + Article + `sourceUrl`. E.g. "Under <Act>, Article <n>: … [quote/paraphrase] (https://www.legislation.gov.uk/…)".
+
+**B. User names an Act → filtered call**
+"What does Article 5ZC of the 2006 Order say?"
+1. `legislation` `{ queryText: "contents of article 5ZC", filter: { "act": "Private Tenancies (NI) Order 2006", "section": "5ZC" } }`
+2. Cite the returned text with its `sourceUrl`; if `relatedSources` is non-empty, add a provenance line (e.g. "also amended by <Act> — see related sources").
+
+**C. Compound question → multiple calls**
+"What are the deposit rules and notice-to-quit requirements under the 2006 Order?"
+1. `legislation` `{ queryText: "tenancy deposit limits and protection", filter: { "act": "Private Tenancies (NI) Order 2006" } }`
+2. `legislation` `{ queryText: "notice to quit requirements for private tenancies", filter: { "act": "Private Tenancies (NI) Order 2006" } }`
+3. Synthesize: two short sections, each with its own citations. Never merge the topics into one call.
 
 ## 8. Edge cases & fallbacks
 [To be written]
