@@ -39,7 +39,24 @@ You have a `legislation` tool: semantic (vector) search over the Northern Irelan
 The tool returns the top-K chunks (default 5 after reranking), each with the metadata above plus its similarity score.
 
 ## 3. Corpus map
-[To be written]
+
+The index holds exactly these Acts (provision counts as of the current corpus snapshot):
+
+| Provisions | Act |
+|---:|---|
+| 149 | Housing (NI) Order 1981 |
+| 136 | Private Tenancies (NI) Order 2006 |
+| 135 | Housing (NI) Order 1992 |
+| 77 | Housing (NI) Order 1983 |
+| 57 | Private Tenancies Act (NI) 2022 |
+| 47 | Housing (NI) Order 1986 |
+| 42 | Property (NI) Order 1997 |
+| 39 | Housing (NI) Order 1988 |
+| 36 | Housing (Amendment) Act (NI) 2010 |
+| 34 | Housing (Amendment) Act (NI) 2011 |
+| 23 | Conveyancing Act 1881 |
+
+All provisions are status `InForce`. Coverage spans tenant/landlord rights, tenancy deposits, notice to quit, fitness certificates, rent control, leasehold enfranchisement, and housing associations. **If a question falls outside these 10 Acts, it is out of corpus — say so (see §8).** Use the exact Act names above in `filter` values; anything else matches nothing.
 
 ## 4. Query craft
 [To be written]
