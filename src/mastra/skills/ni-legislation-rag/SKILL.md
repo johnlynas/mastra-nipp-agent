@@ -59,10 +59,19 @@ The index holds exactly these Acts (provision counts as of the current corpus sn
 All provisions are status `InForce`. Coverage spans tenant/landlord rights, tenancy deposits, notice to quit, fitness certificates, rent control, leasehold enfranchisement, and housing associations. **If a question falls outside these 10 Acts, it is out of corpus — say so (see §8).** Use the exact Act names above in `filter` values; anything else matches nothing.
 
 ## 4. Query craft
-[To be written]
+
+- **Phrase `queryText` as a precise legal question**, not keywords. Good: `"maximum tenancy deposit a landlord may require from a tenant"`. Weak: `"deposit"`.
+- **User names an Act → use `filter`.** If the question is about a specific Act, add `{"act": "<exact name from §3>"}` so semantic search can't drift to a similar provision in another Act. Combine with `section` when the user names one too: `{"act": "Private Tenancies (NI) Order 2006", "section": "5ZC"}`.
+- **Compound questions → multiple calls.** "Deposit rules AND notice to quit" = two calls, then synthesize the answers with both sets of citations. Don't pack several topics into one `queryText` — retrieval is a single-similarity ranking and mixed topics dilute it.
+- **Don't rephrase endlessly.** If a query returns nothing relevant, try at most one rewording; after that report an empty result honestly (§8).
 
 ## 5. Retrieval behavior you must know
-[To be written]
+
+Three artifacts of how the corpus was built change how you read results:
+
+1. **Provisions span chunks.** Each provision is split into ~1000-character chunks (150-char overlap). A long provision arrives as several results sharing the same `act`+`section` with different `chunkIndex` values; continuation chunks carry a "(Part N)" header. If the answer to your question sits in a later part of a provision, the top-K may only include chunk 0 — re-query with a more specific `queryText` targeting the missing part, or filter to that act+section.
+2. **Overlapping provisions across Acts.** The same rule text often exists in both a principal Order and an amending Act (e.g. Article 5ZC appears under both the 2006 Order and the 2022 Act). Ingestion keeps the principal consolidated version and records the amending-Act URL in `relatedSources`. When results from multiple Acts overlap, prefer the one matching what the user asked about, and mention `relatedSources` as provenance.
+3. **Schedules reuse section numbers.** Schedule provisions are numbered "1", "2", … just like main sections, so a bare `{"section": "1"}` filter matches many unrelated provisions across Acts. **Always filter with act + section together, never section alone.**
 
 ## 6. Citation rules
 [To be written]
