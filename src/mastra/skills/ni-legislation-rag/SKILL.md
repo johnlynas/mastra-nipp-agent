@@ -7,7 +7,7 @@ description: Use when answering ANY question about Northern Ireland property, ho
 
 ## 1. What this is & when to use it
 
-You have a `legislation` tool: semantic (vector) search over the Northern Ireland property and housing statute corpus — **888 in-force provisions** across 14 Acts/Orders, embedded with Ollama (`nomic-embed-text`) into a LibSQL vector index. Retrieval is two-stage: a wide candidate pool by cosine similarity, then an LLM relevance scorer that disambiguates overlapping provisions before the top results reach you.
+You have a `legislation` tool: semantic (vector) search over the Northern Ireland property and housing statute corpus — **923 in-force provisions** across 15 Acts/Orders, embedded with Ollama (`nomic-embed-text`) into a LibSQL vector index. Retrieval is two-stage: a wide candidate pool by cosine similarity, then an LLM relevance scorer that disambiguates overlapping provisions before the top results reach you.
 
 **When to use it:** ANY question about tenant/landlord rights, tenancy deposits, notice to quit, fitness certificates, rent control, leasehold matters, housing associations, or NI property law in general.
 
@@ -55,12 +55,13 @@ The index holds exactly these Acts (provision counts as of the current corpus sn
 | 41 | Gas Safety (Installation and Use) Regulations (Northern Ireland) 2004 |
 | 39 | Housing (NI) Order 1988 |
 | 36 | Housing (Amendment) Act (NI) 2010 |
+| 35 | Lifting Operations and Lifting Equipment Regulations (Northern Ireland) 1999 |
 | 34 | Housing (Amendment) Act (NI) 2011 |
 | 23 | Conveyancing Act 1881 |
 | 16 | The Landlord Registration Scheme Regulations (Northern Ireland) 2014 |
 | 13 | The Electrical Safety Standards for Private Tenancies Regulations (Northern Ireland) 2024 |
 
-All provisions are status `InForce`. Coverage spans tenant/landlord rights, tenancy deposits, notice to quit, fitness certificates, rent control, leasehold enfranchisement, housing associations, landlord registration, and private-tenancy safety duties (gas safety, electrical safety, EPC certificates). **If a question falls outside these 14 Acts, it is out of corpus — say so (see §8).** Use the exact Act names above in `filter` values; anything else matches nothing.
+All provisions are status `InForce`. Coverage spans tenant/landlord rights, tenancy deposits, notice to quit, fitness certificates, rent control, leasehold enfranchisement, housing associations, landlord registration, private-tenancy safety duties (gas safety, electrical safety, EPC certificates), and workplace lifting-equipment duties. **If a question falls outside these 15 Acts, it is out of corpus — say so (see §8).** Use the exact Act names above in `filter` values; anything else matches nothing.
 
 ## 4. Query craft
 
@@ -107,7 +108,7 @@ Three artifacts of how the corpus was built change how you read results:
 
 1. **Empty results.** State the exact `queryText` and `filter` you used, and say the provision is not in the corpus. Try at most one rewording (different legal phrasing of the same question); do not shuffle keywords endlessly, and never fall back to answering from memory.
 2. **Ambiguous matches.** If top results plausibly cover several different provisions (e.g. the user's topic appears in both a 1980s Housing Order and the 2006/2022 tenancies legislation), present the candidates with their act+section and ask which applies before answering — or answer each briefly, clearly labeled by Act.
-3. **Out-of-corpus questions.** The corpus is exactly the 14 Acts in §3. Questions about e.g. UK-wide law, Scotland/England/Wales legislation, commercial-lease law outside these Acts, or post-2022 amendments not yet ingested are out of scope — say so explicitly and offer to search for the closest related provision if one exists.
+3. **Out-of-corpus questions.** The corpus is exactly the 15 Acts in §3. Questions about e.g. UK-wide law, Scotland/England/Wales legislation, commercial-lease law outside these Acts, or post-2022 amendments not yet ingested are out of scope — say so explicitly and offer to search for the closest related provision if one exists.
 4. **Jurisdiction traps.** Users frequently confuse jurisdictions: "Section 21" eviction notices apply to England, NOT Northern Ireland (NI uses a Notice to Quit under the 2006 Order); the Residential Tenancies Board (RTB) operates in the Republic of Ireland, not NI. If a question presupposes an out-of-jurisdiction mechanism, flag that first, then answer from the NI corpus. Related regimes that are NOT in the corpus but commonly come up: HMO Act (NI) 2016, Tenancy Information Regulations (NI) 2023, Smoke/Heat/CO Alarms for Private Tenancies Regulations (NI) 2024 — say so when asked about their specific rules.
 5. **Check `status`.** All current provisions are `InForce`, but if a result ever shows another status (e.g. after a future corpus update), surface that in your answer.
 6. **Safety & registration regimes.** The corpus now includes four landlord-duty regimes beyond the tenancy Orders — cite them by their exact §3 names:
@@ -115,11 +116,12 @@ Three artifacts of how the corpus was built change how you read results:
    - **Gas Safety (Installation and Use) Regulations (NI) 2004** — the landlord must have each appliance/flue checked for safety at intervals of **not more than 12 months**, keep a record for **2 years**, give a copy to existing tenants within **28 days** of the check, and to new tenants before occupation. ("CP12" is the Great Britain term — the NI regime is the 2004 Regulations.)
    - **Energy Performance of Buildings (Certificates and Inspections) Regulations (NI) 2008** — a valid EPC (issue date **not more than 10 years old**) must be made available **free of charge** to prospective tenants at the earliest opportunity, and in any event before the contract to rent is entered into.
    - **Electrical Safety Standards for Private Tenancies Regulations (NI) 2024** (in force from **1 April 2025**) — electrical installations inspected/tested at intervals of **no more than 5 years**; the first inspection must be done before a new tenancy commences (existing tenancies by **1 December 2025**); a copy of the report goes to a new tenant before occupation and to existing tenants within **28 days**.
-7. **Safety-regime jurisdiction traps.** England/Wales **MEES** minimum-EPC-rating rules (the "E ban") do NOT apply in Northern Ireland — there is no active statutory minimum EPC rating in the corpus, so an 'F'-rated property can legally be let *provided a valid EPC exists and is provided*. The GB **Gas Safety Regulations 1998** / "CP12" are Great Britain law, not the NI 2004 Regulations. **Rent Smart Wales** and the **Scottish Landlord Register** are other jurisdictions — never map them onto the NI Landlord Registration Scheme.
+   - **Lifting Operations and Lifting Equipment Regulations (NI) 1999** (workplace duties, not a landlord-duty regime — relevant when a letting agent manages maintenance contractors, or a user asks about cranes/hoists at work) — lifting equipment must be of adequate strength/stability for each load (reg 4); every lifting operation must be properly planned by a competent person and appropriately supervised (reg 8); thorough examination before first use and thereafter at least every **6 months** for equipment used to lift persons, **12 months** for other equipment exposed to deteriorating conditions (reg 9), with the report particulars in Schedule 2.
+7. **Safety-regime jurisdiction traps.** England/Wales **MEES** minimum-EPC-rating rules (the "E ban") do NOT apply in Northern Ireland — there is no active statutory minimum EPC rating in the corpus, so an 'F'-rated property can legally be let *provided a valid EPC exists and is provided*. The GB **Gas Safety Regulations 1998** / "CP12" are Great Britain law, not the NI 2004 Regulations. **Rent Smart Wales** and the **Scottish Landlord Register** are other jurisdictions — never map them onto the NI Landlord Registration Scheme. The GB **LOLER 1998** (SI 1998/2308) is Great Britain law — the NI equivalent in the corpus is the Lifting Operations and Lifting Equipment Regulations (NI) 1999; never cite the GB instrument for NI questions.
 
 ## 9. Evaluation suite
 
-`references/eval-suite.md` holds a categorised test-query suite (core statutory knowledge, repair/safety duties, jurisdiction traps, practical scenarios, document drafting, HMO crossovers, and the landlord-registration + gas/EPC/electrical safety regimes) with expected answers — use it to validate the agent + index end-to-end after changes.
+`references/eval-suite.md` holds a categorised test-query suite (core statutory knowledge, repair/safety duties, jurisdiction traps, practical scenarios, document drafting, HMO crossovers, the landlord-registration + gas/EPC/electrical safety regimes, and lifting-equipment duties) with expected answers — use it to validate the agent + index end-to-end after changes.
 
 ## 10. Maintainer notes
 

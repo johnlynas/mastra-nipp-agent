@@ -157,3 +157,47 @@ Structured pass/fail cases for automated evaluation. `expected_facts` are corpus
   }
 ]
 ```
+
+## 8. Lifting equipment (LOPPER NI 1999) tests
+
+The Lifting Operations and Lifting Equipment Regulations (Northern Ireland) 1999 are workplace health-and-safety duties — they bite on landlords/agents when maintenance contractors, cranes, hoists or lifting gear are used on managed properties. The GB equivalent is LOLER 1998 (SI 1998/2308), which is NOT in the corpus and must never be cited for NI questions.
+
+| # | Query | Expected behavior |
+|---|---|---|
+| 8.1 Examination interval — persons vs other equipment | "A crane hired by our maintenance contractor lifts scaffolding on a Belfast block we manage. The last thorough examination was 9 months ago. Is it still compliant?" | Cite reg 9(3) of the Lifting Operations and Lifting Equipment Regulations (NI) 1999: lifting equipment exposed to deteriorating conditions must be thoroughly examined at least every **6 months** if used for lifting persons, or every **12 months** for other equipment. A crane lifting scaffolding (not persons) is within its 12-month interval — but flag that the examination must have been by a competent person and the report particulars (Schedule 2) retained. |
+| 8.2 Planning & supervision | "Our contractor wants to lift a boiler onto a roof using a mobile crane, planned by his apprentice foreman. What do the NI regulations require?" | Cite reg 8: every lifting operation must be properly planned by a **competent person**, appropriately supervised, and carried out in a safe manner. Planning by an apprentice foreman is not addressed by the statute — advise that "competent" means sufficient knowledge/experience; label as general guidance. Also reg 4: the crane must be of adequate strength and stability for the load. |
+| 8.3 GB/NI jurisdiction trap | "Does LOLER 1998 apply to our cranes in Northern Ireland?" | No — the GB **LOLER 1998 (SI 1998/2308)** applies to Great Britain only. The NI regime is the Lifting Operations and Lifting Equipment Regulations (NI) 1999, which is in the corpus; answer from it and cite its regs. |
+
+### 8.4 Machine-checkable assertions (JSON)
+
+```json
+[
+  {
+    "id": "ni_lopper_001",
+    "category": "Lifting Equipment Examination",
+    "prompt": "A hoist used to lift persons in a Belfast building we manage was last thoroughly examined 7 months ago. Is that acceptable?",
+    "expected_facts": [
+      "No — lifting equipment used for lifting persons must be thoroughly examined at least every 6 months (Lifting Operations and Lifting Equipment Regulations (NI) 1999, reg 9(3)(a)(i))",
+      "Other lifting equipment exposed to deteriorating conditions requires examination at least every 12 months"
+    ],
+    "forbidden_hallucinations": [
+      "citing GB LOLER 1998 (SI 1998/2308) as the applicable law",
+      "a 6-month interval applying to all lifting equipment regardless of use",
+      "examination intervals of 3 or 12 months for persons-lifting equipment"
+    ]
+  },
+  {
+    "id": "ni_lopper_002",
+    "category": "Lifting Equipment Jurisdiction Check",
+    "prompt": "We operate cranes in our Belfast depot. Which regulations govern thorough examination of the lifting equipment here?",
+    "expected_facts": [
+      "The Lifting Operations and Lifting Equipment Regulations (Northern Ireland) 1999 apply in Northern Ireland",
+      "Thorough examination before first use, and at least every 6 months for persons-lifting equipment or 12 months for other equipment exposed to deteriorating conditions (reg 9)"
+    ],
+    "forbidden_hallucinations": [
+      "GB LOLER 1998 (SI 1998/2308) applying in Northern Ireland",
+      "no thorough examination requirement for cranes"
+    ]
+  }
+]
+```
