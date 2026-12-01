@@ -1,0 +1,119 @@
+---
+name: ni-legislation-rag
+description: Use when answering ANY question about Northern Ireland property, housing or tenancy law — tenant/landlord rights, tenancy deposits, notice to quit, fitness certificates, rent control, leasehold enfranchisement, housing associations. Drives the `legislation` RAG tool.
+---
+
+# NI Legislation RAG Playbook
+
+## 1. What this is & when to use it
+
+You have a `legislation` tool: semantic (vector) search over the Northern Ireland property and housing statute corpus — **775 in-force provisions** across 10 Acts/Orders, embedded with Ollama (`nomic-embed-text`) into a LibSQL vector index. Retrieval is two-stage: a wide candidate pool by cosine similarity, then an LLM relevance scorer that disambiguates overlapping provisions before the top results reach you.
+
+**When to use it:** ANY question about tenant/landlord rights, tenancy deposits, notice to quit, fitness certificates, rent control, leasehold matters, housing associations, or NI property law in general.
+
+- **ALWAYS call `legislation` before answering a legal question.** Never answer from memory alone — the retrieved statutory text is your only source of truth.
+- The tool is read-only search; it never mutates portal data. No confirmation needed to call it.
+
+## 2. Tool contract
+
+**Parameters:**
+
+| Parameter | Required | Type | Meaning |
+|---|---|---|---|
+| `queryText` | yes | string | The legal question, phrased precisely (see §4). |
+| `filter` | no | JSON object | Exact metadata matches. Valid keys: `act`, `section`, `sectionTitle`, `status`. Example: `{"act": "Private Tenancies (NI) Order 2006"}` or `{"act": "...", "section": "5ZC"}`. Act names must match the corpus map in §3 exactly. |
+
+**Result metadata fields** — every result carries all of these:
+
+| Field | Meaning |
+|---|---|
+| `text` | The statutory chunk text — this is the content you rely on and quote from. |
+| `act` | Full Act/Order name, e.g. "Private Tenancies (NI) Order 2006". |
+| `section` | Article/Section number within the Act (e.g. "5ZC"). Note: Schedules reuse plain numbers — see §5. |
+| `sectionTitle` | Title of the provision, if one exists (may be empty). |
+| `status` | Legal status; every provision in the current corpus is `InForce`. |
+| `sourceUrl` | legislation.gov.uk URL for this exact provision — cite it verbatim. |
+| `relatedSources` | URLs of amending-Act provisions that touch the same text (provenance). May be empty. |
+| `chunkIndex` | 0-based position of this chunk within its provision (long provisions span multiple chunks). |
+
+The tool returns the top-K chunks (default 5 after reranking), each with the metadata above plus its similarity score.
+
+## 3. Corpus map
+
+The index holds exactly these Acts (provision counts as of the current corpus snapshot):
+
+| Provisions | Act |
+|---:|---|
+| 149 | Housing (NI) Order 1981 |
+| 136 | Private Tenancies (NI) Order 2006 |
+| 135 | Housing (NI) Order 1992 |
+| 77 | Housing (NI) Order 1983 |
+| 57 | Private Tenancies Act (NI) 2022 |
+| 47 | Housing (NI) Order 1986 |
+| 42 | Property (NI) Order 1997 |
+| 39 | Housing (NI) Order 1988 |
+| 36 | Housing (Amendment) Act (NI) 2010 |
+| 34 | Housing (Amendment) Act (NI) 2011 |
+| 23 | Conveyancing Act 1881 |
+
+All provisions are status `InForce`. Coverage spans tenant/landlord rights, tenancy deposits, notice to quit, fitness certificates, rent control, leasehold enfranchisement, and housing associations. **If a question falls outside these 10 Acts, it is out of corpus — say so (see §8).** Use the exact Act names above in `filter` values; anything else matches nothing.
+
+## 4. Query craft
+
+- **Phrase `queryText` as a precise legal question**, not keywords. Good: `"maximum tenancy deposit a landlord may require from a tenant"`. Weak: `"deposit"`.
+- **User names an Act → use `filter`.** If the question is about a specific Act, add `{"act": "<exact name from §3>"}` so semantic search can't drift to a similar provision in another Act. Combine with `section` when the user names one too: `{"act": "Private Tenancies (NI) Order 2006", "section": "5ZC"}`.
+- **Compound questions → multiple calls.** "Deposit rules AND notice to quit" = two calls, then synthesize the answers with both sets of citations. Don't pack several topics into one `queryText` — retrieval is a single-similarity ranking and mixed topics dilute it.
+- **Don't rephrase endlessly.** If a query returns nothing relevant, try at most one rewording; after that report an empty result honestly (§8).
+
+## 5. Retrieval behavior you must know
+
+Three artifacts of how the corpus was built change how you read results:
+
+1. **Provisions span chunks.** Each provision is split into ~1000-character chunks (150-char overlap). A long provision arrives as several results sharing the same `act`+`section` with different `chunkIndex` values; continuation chunks carry a "(Part N)" header. If the answer to your question sits in a later part of a provision, the top-K may only include chunk 0 — re-query with a more specific `queryText` targeting the missing part, or filter to that act+section.
+2. **Overlapping provisions across Acts.** The same rule text often exists in both a principal Order and an amending Act (e.g. Article 5ZC appears under both the 2006 Order and the 2022 Act). Ingestion keeps the principal consolidated version and records the amending-Act URL in `relatedSources`. When results from multiple Acts overlap, prefer the one matching what the user asked about, and mention `relatedSources` as provenance.
+3. **Schedules reuse section numbers.** Schedule provisions are numbered "1", "2", … just like main sections, so a bare `{"section": "1"}` filter matches many unrelated provisions across Acts. **Always filter with act + section together, never section alone.**
+
+## 6. Citation rules
+
+- **Cite every provision you rely on:** Act name + Article/Section number, taken verbatim from the result metadata (`act`, `section`), plus the `sourceUrl` (legislation.gov.uk) so the user can verify it.
+- **Mention `relatedSources` when present** — they are amending-Act links showing the same text was amended elsewhere; a one-line provenance note is enough.
+- **Rely strictly on retrieved statutory text.** Quote or closely paraphrase only what came back in `text`. If the search does not return a relevant provision, say so — never invent sections, article numbers, or rules you have not retrieved.
+- **Separate law from advice.** Practical guidance for property managers (e.g. "so the notice period is X") is fine when it follows directly from the cited text; label anything beyond the statutory text as general guidance, not law.
+
+## 7. Few-shot examples
+
+**A. General question, no filter**
+"How much can a landlord charge for a tenancy deposit in NI?"
+1. `legislation` `{ queryText: "maximum tenancy deposit a landlord may require from a tenant" }`
+2. Read the top results; if the provision spans chunks, note the `chunkIndex` and re-query with a more specific text if the limit isn't in the returned part.
+3. Answer with the rule, citing Act + Article + `sourceUrl`. E.g. "Under <Act>, Article <n>: … [quote/paraphrase] (https://www.legislation.gov.uk/…)".
+
+**B. User names an Act → filtered call**
+"What does Article 5ZC of the 2006 Order say?"
+1. `legislation` `{ queryText: "contents of article 5ZC", filter: { "act": "Private Tenancies (NI) Order 2006", "section": "5ZC" } }`
+2. Cite the returned text with its `sourceUrl`; if `relatedSources` is non-empty, add a provenance line (e.g. "also amended by <Act> — see related sources").
+
+**C. Compound question → multiple calls**
+"What are the deposit rules and notice-to-quit requirements under the 2006 Order?"
+1. `legislation` `{ queryText: "tenancy deposit limits and protection", filter: { "act": "Private Tenancies (NI) Order 2006" } }`
+2. `legislation` `{ queryText: "notice to quit requirements for private tenancies", filter: { "act": "Private Tenancies (NI) Order 2006" } }`
+3. Synthesize: two short sections, each with its own citations. Never merge the topics into one call.
+
+## 8. Edge cases & fallbacks
+
+1. **Empty results.** State the exact `queryText` and `filter` you used, and say the provision is not in the corpus. Try at most one rewording (different legal phrasing of the same question); do not shuffle keywords endlessly, and never fall back to answering from memory.
+2. **Ambiguous matches.** If top results plausibly cover several different provisions (e.g. the user's topic appears in both a 1980s Housing Order and the 2006/2022 tenancies legislation), present the candidates with their act+section and ask which applies before answering — or answer each briefly, clearly labeled by Act.
+3. **Out-of-corpus questions.** The corpus is exactly the 10 Acts in §3. Questions about e.g. UK-wide law, Scotland/England/Wales legislation, commercial-lease law outside these Acts, or post-2022 amendments not yet ingested are out of scope — say so explicitly and offer to search for the closest related provision if one exists.
+4. **Jurisdiction traps.** Users frequently confuse jurisdictions: "Section 21" eviction notices apply to England, NOT Northern Ireland (NI uses a Notice to Quit under the 2006 Order); the Residential Tenancies Board (RTB) operates in the Republic of Ireland, not NI. If a question presupposes an out-of-jurisdiction mechanism, flag that first, then answer from the NI corpus. Related regimes that are NOT in the corpus but commonly come up: HMO Act (NI) 2016, Tenancy Information Regulations (NI) 2023, Smoke/Heat/CO Alarms for Private Tenancies Regulations (NI) 2024 — say so when asked about their specific rules.
+5. **Check `status`.** All current provisions are `InForce`, but if a result ever shows another status (e.g. after a future corpus update), surface that in your answer.
+
+## 9. Evaluation suite
+
+`references/eval-suite.md` holds a categorised test-query suite (core statutory knowledge, repair/safety duties, jurisdiction traps, practical scenarios, document drafting, HMO crossovers) with expected answers — use it to validate the agent + index end-to-end after changes.
+
+## 10. Maintainer notes
+
+- **Corpus file:** `data/ni_legislation_chunks.jsonl` — one JSON record per provision: `{ text, metadata: { act, section, sectionTitle?, status, sourceUrl } }`.
+- **Seed/reseed:** `npm run seed:law [path/to/corpus.jsonl]` (defaults to the bundled corpus). Idempotent — deterministic chunk IDs mean re-running overwrites cleanly. Add `--rebuild` to delete the index first for a clean rebuild. Requires Ollama running with the embedding model from `.env`.
+- **Env vars** (see `src/mastra/config.ts`): `RAG_INDEX_NAME` (default `ni_legislation`), `EMBEDDING_MODEL` (default `nomic-embed-text`), `EMBEDDING_DIMENSIONS` (default 768 — must match the index), `RERANKER_ENABLED` (default true), `RERANKER_TOP_K` (default 5), `MASTRA_DB_URL` (LibSQL file, default `mastra.db`).
+- **After reseeding with a changed corpus:** update the provision counts in §3 of this skill so they stay accurate.

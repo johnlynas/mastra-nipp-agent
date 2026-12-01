@@ -64,8 +64,8 @@ export const managementAgent = new Agent({
   // Local filesystem access (see src/mastra/workspace.ts): gives the agent
   // mastra_workspace_* file tools rooted at WORKSPACE_PATH (default ./workspace).
   workspace: agentWorkspace,
-  // Domain + query playbook for the portal (SKILL.md on disk).
-  skills: ['./src/mastra/skills/nipp-portal'],
+  // Domain + query playbooks (SKILL.md on disk).
+  skills: ['./src/mastra/skills/nipp-portal', './src/mastra/skills/ni-legislation-rag'],
   model: {
     id: `ollama/${config.ollamaModel}`,
     url: config.ollamaBaseUrl,
