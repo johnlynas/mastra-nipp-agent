@@ -80,8 +80,9 @@ The `legislation` tool grounds legal answers in retrieved statutory text
 instead of model memory. It searches a vector index of Northern Ireland
 property and housing law — Property (NI) Order 1997, Private Tenancies (NI)
 Order 2006, Private Tenancies Act (NI) 2022, the Housing (NI) Orders
-1981/1983/1986/1988/1992, the Housing (Amendment) Acts 2010/2011, and the
-Conveyancing Act 1881 — all sourced from legislation.gov.uk.
+1981/1983/1986/1988/1992, the Housing (Amendment) Acts 2010/2011, the
+Conveyancing Act 1881, and the Landlord Registration Scheme Regulations
+(Northern Ireland) 2014 — all sourced from legislation.gov.uk.
 
 ```mermaid
 flowchart LR
@@ -133,6 +134,38 @@ npm run seed:law path/to/corpus.jsonl     # explicit corpus
 npm run seed:law --rebuild                # clean rebuild
 ```
 
+### Seeding additional Acts (e.g. Landlord Registration Scheme Regulations 2014)
+
+The index is a single upsert-into-one-index design, so adding a new Act is
+just "ingest its JSONL alongside the existing corpus" — no separate index, no
+rebuild of the old data:
+
+```bash
+# Seed the Landlord Registration Scheme Regulations (NI) 2014 into the same
+# ni_legislation index. Idempotent: deterministic chunk IDs mean re-running
+# overwrites only this Act's chunks and leaves the other Acts untouched.
+npm run seed:law data/nisr_2014_landlord_registration_chunks.jsonl
+```
+
+The corpus file follows the standard format — one JSON record per provision:
+`{ "text": "<Act> — Section/Article <n>: \n<body>", "metadata": { act, section,
+sectionTitle?, status, sourceUrl } }`. To add a future Act from
+legislation.gov.uk, fetch its `data.xml`, extract each `<P1>` provision into
+that shape (keeping the per-provision `sourceUrl`), write it to
+`data/<slug>.jsonl`, and seed with the command above. Two things to keep in
+mind:
+
+- **Dedup priority.** The ingestion pipeline's principal-Act list
+  (`PRINCIPAL_ACTS` in [src/mastra/ingest-legislation.ts](./src/mastra/ingest-legislation.ts))
+  decides which copy wins when the same provision text appears in a principal
+  Order and an amending Act. A brand-new standalone Act (like the Landlord
+  Registration Scheme Regulations) has no such overlap, so it needs no changes
+  there — but if you add an *amending* Act, expect its wrapper sections to be
+  dropped when >70% of their text is already indexed under a principal.
+- **Skill corpus map.** After seeding, update the provision counts in
+  [src/mastra/skills/ni-legislation-rag/SKILL.md](./src/mastra/skills/ni-legislation-rag/SKILL.md)
+  (§3) so the agent's notion of "what's in the corpus" stays accurate.
+
 ## What's in this repo
 
 ```mermaid
@@ -173,7 +206,7 @@ graph LR
 | NIPP portal (`nipp-0111`) | `:3000` | The app being controlled; owns login, RBAC, all business logic |
 | Portal MCP server (`mastra-nipp-mcp`) | `:4112` | Translates MCP tool calls into authenticated portal API requests |
 | Ollama | `:11434` | Local LLM — chat model `Swift-Qwen3.8-27B-Q4_K_S:latest`, plus the embedding model (`nomic-embed-text`) for the RAG index |
-| Legislation corpus (JSONL) | `data/ni_legislation_chunks.jsonl` | Pre-chunked NI property/housing statutes — offline input to `npm run seed:law` only; not needed at runtime |
+| Legislation corpus (JSONL) | `data/ni_legislation_chunks.jsonl`, `data/nisr_2014_landlord_registration_chunks.jsonl` | Pre-chunked NI property/housing statutes — offline input to `npm run seed:law` only; not needed at runtime. See [Seeding additional Acts](#seeding-additional-acts-e-g-landlord-registration-scheme-regulations-2014). |
 
 The agent runs on **`:3002`**. Start order: portal → MCP server → Ollama →
 agent. The legislation vector index must have been seeded at least once
