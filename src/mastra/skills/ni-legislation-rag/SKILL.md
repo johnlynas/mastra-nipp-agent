@@ -100,7 +100,15 @@ Three artifacts of how the corpus was built change how you read results:
 3. Synthesize: two short sections, each with its own citations. Never merge the topics into one call.
 
 ## 8. Edge cases & fallbacks
-[To be written]
+
+1. **Empty results.** State the exact `queryText` and `filter` you used, and say the provision is not in the corpus. Try at most one rewording (different legal phrasing of the same question); do not shuffle keywords endlessly, and never fall back to answering from memory.
+2. **Ambiguous matches.** If top results plausibly cover several different provisions (e.g. the user's topic appears in both a 1980s Housing Order and the 2006/2022 tenancies legislation), present the candidates with their act+section and ask which applies before answering — or answer each briefly, clearly labeled by Act.
+3. **Out-of-corpus questions.** The corpus is exactly the 10 Acts in §3. Questions about e.g. UK-wide law, Scotland/England/Wales legislation, commercial-lease law outside these Acts, or post-2022 amendments not yet ingested are out of scope — say so explicitly and offer to search for the closest related provision if one exists.
+4. **Check `status`.** All current provisions are `InForce`, but if a result ever shows another status (e.g. after a future corpus update), surface that in your answer.
 
 ## 9. Maintainer notes
-[To be written]
+
+- **Corpus file:** `data/ni_legislation_chunks.jsonl` — one JSON record per provision: `{ text, metadata: { act, section, sectionTitle?, status, sourceUrl } }`.
+- **Seed/reseed:** `npm run seed:law [path/to/corpus.jsonl]` (defaults to the bundled corpus). Idempotent — deterministic chunk IDs mean re-running overwrites cleanly. Add `--rebuild` to delete the index first for a clean rebuild. Requires Ollama running with the embedding model from `.env`.
+- **Env vars** (see `src/mastra/config.ts`): `RAG_INDEX_NAME` (default `ni_legislation`), `EMBEDDING_MODEL` (default `nomic-embed-text`), `EMBEDDING_DIMENSIONS` (default 768 — must match the index), `RERANKER_ENABLED` (default true), `RERANKER_TOP_K` (default 5), `MASTRA_DB_URL` (LibSQL file, default `mastra.db`).
+- **After reseeding with a changed corpus:** update the provision counts in §3 of this skill so they stay accurate.
