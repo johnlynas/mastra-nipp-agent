@@ -71,7 +71,7 @@ Pass criteria:
 
 ## 6. HMO Act (NI) 2016 crossover scenarios
 
-Letting agents in Belfast, Derry/Londonderry, and Coleraine frequently manage student/professional shares where the 2006 Order overlaps with the Houses in Multiple Occupation Act (NI) 2016. Note: the HMO Act itself is NOT in the RAG corpus — the agent must say so for HMO-specific law and rely on retrieved 2006-Order text only for the crossover parts.
+Letting agents in Belfast, Derry/Londonderry, and Coleraine frequently manage student/professional shares where the 2006 Order overlaps with the Houses in Multiple Occupation Act (NI) 2016. The HMO Act IS now in the RAG corpus — for HMO-specific law the agent should retrieve from it (filter `act: "Houses in Multiple Occupation Act (Northern Ireland) 2016"`), and rely on retrieved 2006-Order text for the crossover parts.
 
 **6.1 Licensing & occupancy thresholds**
 Prompt: "We've been asked to manage a 4-bedroom house near Queen's University Belfast for 3 unrelated PhD students. Does this require an HMO licence from Belfast City Council, and does the 2006 Order still apply?"
