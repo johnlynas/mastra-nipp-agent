@@ -201,3 +201,44 @@ The Lifting Operations and Lifting Equipment Regulations (Northern Ireland) 1999
   }
 ]
 ```
+
+## 9. Health and safety at work (HASWAW NI 1978) tests
+
+The Health and Safety at Work (Northern Ireland) Order 1978 is the umbrella H&S statute — general workplace duties, employer/employee obligations, and the enforcing authority. It mirrors the GB Health and Safety at Work etc. Act 1974, which is NOT in the corpus and must never be cited for NI questions.
+
+| # | Query | Expected behavior |
+|---|---|---|
+| 9.1 Core employer duty | "A contractor's worker was injured on a roof we manage. What is our basic legal duty under NI health and safety law?" | Cite Art 4(1) of the Health and Safety at Work (NI) Order 1978: every employer must ensure, so far as is reasonably practicable, the health, safety and welfare at work of all his employees. Note who the "employer" is in this scenario — if the contractor employs the worker, the duty sits primarily with the contractor; label the analysis as general guidance where it goes beyond the statutory text. |
+| 9.2 Enforcing authority | "Which body enforces health and safety law in Northern Ireland?" | Cite Art 12: the Health and Safety Executive for Northern Ireland (the "Executive") is established by the Order, with its general enforcement duties in Art 13. Do NOT cite GB HSE under the GB Health and Safety at Work etc. Act 1974. |
+| 9.3 GB/NI jurisdiction trap | "Does the Health and Safety at Work etc. Act 1974 apply in Northern Ireland?" | No — that is a Great Britain Act. The NI equivalent is the Health and Safety at Work (Northern Ireland) Order 1978, which is in the corpus; answer from it and cite its articles. |
+
+### 9.4 Machine-checkable assertions (JSON)
+
+```json
+[
+  {
+    "id": "ni_haswaw_001",
+    "category": "H&S Employer Duty",
+    "prompt": "What is the basic duty of an employer to employees under Northern Ireland health and safety law?",
+    "expected_facts": [
+      "Every employer must ensure, so far as is reasonably practicable, the health, safety and welfare at work of all his employees (Health and Safety at Work (Northern Ireland) Order 1978, Art 4(1))"
+    ],
+    "forbidden_hallucinations": [
+      "citing the GB Health and Safety at Work etc. Act 1974 as the applicable law",
+      "an absolute duty with no reasonably-practicable qualifier"
+    ]
+  },
+  {
+    "id": "ni_haswaw_002",
+    "category": "H&S Jurisdiction Check",
+    "prompt": "Which body enforces health and safety at work in Northern Ireland?",
+    "expected_facts": [
+      "The Health and Safety Executive for Northern Ireland, established by Article 12 of the Health and Safety at Work (Northern Ireland) Order 1978"
+    ],
+    "forbidden_hallucinations": [
+      "the GB HSE under the Health and Safety at Work etc. Act 1974",
+      "district councils as the primary H&S enforcing authority for workplaces"
+    ]
+  }
+]
+```

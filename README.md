@@ -86,8 +86,9 @@ Conveyancing Act 1881, the Landlord Registration Scheme Regulations
 Tenancies Regulations (Northern Ireland) 2024, the Gas Safety
 (Installation and Use) Regulations (Northern Ireland) 2004, the Energy
 Performance of Buildings (Certificates and Inspections) Regulations
-(Northern Ireland) 2008, and the Lifting Operations and Lifting Equipment
-Regulations (Northern Ireland) 1999 — all sourced from legislation.gov.uk.
+(Northern Ireland) 2008, the Lifting Operations and Lifting Equipment
+Regulations (Northern Ireland) 1999, and the Health and Safety at Work
+(Northern Ireland) Order 1978 — all sourced from legislation.gov.uk.
 
 ```mermaid
 flowchart LR
@@ -162,6 +163,9 @@ npm run seed:law data/nisr_2008_epb_certificates_chunks.jsonl
 
 # Same for the Lifting Operations and Lifting Equipment Regulations (NI) 1999
 npm run seed:law data/nisr_1999_lopper_chunks.jsonl
+
+# Same for the Health and Safety at Work (Northern Ireland) Order 1978
+npm run seed:law data/nisi_1978_haswaw_chunks.jsonl
 ```
 
 The corpus file follows the standard format — one JSON record per provision:
@@ -171,6 +175,13 @@ legislation.gov.uk, fetch its `data.xml`, extract each `<P1>` provision into
 that shape (keeping the per-provision `sourceUrl`), write it to
 `data/<slug>.jsonl`, and seed with the command above. Two things to keep in
 mind:
+
+- **`/made` can be empty.** Some older instruments (e.g. the Health and
+  Safety at Work (NI) Order 1978) have an unpopulated as-made body —
+  `/made/data.xml` returns `NumberOfProvisions="0"`. In that case use the
+  current-version `data.xml` and the current-version provision URLs
+  (`/article/N`, `/schedule/N/paragraph/M`) as `sourceUrl`. Repealed stubs
+  (". . .") are dropped by the pipeline automatically.
 
 - **Dedup priority.** The ingestion pipeline's principal-Act list
   (`PRINCIPAL_ACTS` in [src/mastra/ingest-legislation.ts](./src/mastra/ingest-legislation.ts))
@@ -223,7 +234,7 @@ graph LR
 | NIPP portal (`nipp-0111`) | `:3000` | The app being controlled; owns login, RBAC, all business logic |
 | Portal MCP server (`mastra-nipp-mcp`) | `:4112` | Translates MCP tool calls into authenticated portal API requests |
 | Ollama | `:11434` | Local LLM — chat model `Swift-Qwen3.8-27B-Q4_K_S:latest`, plus the embedding model (`nomic-embed-text`) for the RAG index |
-| Legislation corpus (JSONL) | `data/ni_legislation_chunks.jsonl`, `data/nisr_2014_landlord_registration_chunks.jsonl`, `data/nisr_2024_electrical_safety_chunks.jsonl`, `data/nisr_2004_gas_safety_chunks.jsonl`, `data/nisr_2008_epb_certificates_chunks.jsonl`, `data/nisr_1999_lopper_chunks.jsonl` | Pre-chunked NI property/housing statutes — offline input to `npm run seed:law` only; not needed at runtime. See [Seeding additional Acts](#seeding-additional-acts-e-g-landlord-registration-scheme-regulations-2014). |
+| Legislation corpus (JSONL) | `data/ni_legislation_chunks.jsonl`, `data/nisr_2014_landlord_registration_chunks.jsonl`, `data/nisr_2024_electrical_safety_chunks.jsonl`, `data/nisr_2004_gas_safety_chunks.jsonl`, `data/nisr_2008_epb_certificates_chunks.jsonl`, `data/nisr_1999_lopper_chunks.jsonl`, `data/nisi_1978_haswaw_chunks.jsonl` | Pre-chunked NI property/housing statutes — offline input to `npm run seed:law` only; not needed at runtime. See [Seeding additional Acts](#seeding-additional-acts-e-g-landlord-registration-scheme-regulations-2014). |
 
 The agent runs on **`:3002`**. Start order: portal → MCP server → Ollama →
 agent. The legislation vector index must have been seeded at least once
