@@ -90,8 +90,10 @@ Performance of Buildings (Certificates and Inspections) Regulations
 Regulations (Northern Ireland) 1999, the Health and Safety at Work
 (Northern Ireland) Order 1978, the Provision and Use of Work Equipment
 Regulations (Northern Ireland) 1999, the Management of Health and Safety
-at Work Regulations (Northern Ireland) 2000, and the Occupiers' Liability
-Act (Northern Ireland) 1957 — all sourced from legislation.gov.uk.
+at Work Regulations (Northern Ireland) 2000, the Occupiers' Liability
+Act (Northern Ireland) 1957, and the Smoke, Heat and Carbon Monoxide
+Alarms for Private Tenancies Regulations (Northern Ireland) 2024 — all
+sourced from legislation.gov.uk.
 
 ```mermaid
 flowchart LR
@@ -178,6 +180,9 @@ npm run seed:law data/nisr_2000_mhsaw_chunks.jsonl
 
 # Same for the Occupiers' Liability Act (Northern Ireland) 1957
 npm run seed:law data/apni_1957_occupiers_liability_chunks.jsonl
+
+# Same for the Smoke, Heat and Carbon Monoxide Alarms for Private Tenancies Regulations (NI) 2024
+npm run seed:law data/nisr_2024_smoke_heat_co_alarms_chunks.jsonl
 ```
 
 The corpus file follows the standard format — one JSON record per provision:
@@ -246,7 +251,7 @@ graph LR
 | NIPP portal (`nipp-0111`) | `:3000` | The app being controlled; owns login, RBAC, all business logic |
 | Portal MCP server (`mastra-nipp-mcp`) | `:4112` | Translates MCP tool calls into authenticated portal API requests |
 | Ollama | `:11434` | Local LLM — chat model `Swift-Qwen3.8-27B-Q4_K_S:latest`, plus the embedding model (`nomic-embed-text`) for the RAG index |
-| Legislation corpus (JSONL) | `data/ni_legislation_chunks.jsonl`, `data/nisr_2014_landlord_registration_chunks.jsonl`, `data/nisr_2024_electrical_safety_chunks.jsonl`, `data/nisr_2004_gas_safety_chunks.jsonl`, `data/nisr_2008_epb_certificates_chunks.jsonl`, `data/nisr_1999_lopper_chunks.jsonl`, `data/nisi_1978_haswaw_chunks.jsonl`, `data/nisr_1999_puwer_chunks.jsonl`, `data/nisr_2000_mhsaw_chunks.jsonl`, `data/apni_1957_occupiers_liability_chunks.jsonl` | Pre-chunked NI property/housing statutes — offline input to `npm run seed:law` only; not needed at runtime. See [Seeding additional Acts](#seeding-additional-acts-e-g-landlord-registration-scheme-regulations-2014). |
+| Legislation corpus (JSONL) | `data/ni_legislation_chunks.jsonl`, `data/nisr_2014_landlord_registration_chunks.jsonl`, `data/nisr_2024_electrical_safety_chunks.jsonl`, `data/nisr_2004_gas_safety_chunks.jsonl`, `data/nisr_2008_epb_certificates_chunks.jsonl`, `data/nisr_1999_lopper_chunks.jsonl`, `data/nisi_1978_haswaw_chunks.jsonl`, `data/nisr_1999_puwer_chunks.jsonl`, `data/nisr_2000_mhsaw_chunks.jsonl`, `data/apni_1957_occupiers_liability_chunks.jsonl`, `data/nisr_2024_smoke_heat_co_alarms_chunks.jsonl` | Pre-chunked NI property/housing statutes — offline input to `npm run seed:law` only; not needed at runtime. See [Seeding additional Acts](#seeding-additional-acts-e-g-landlord-registration-scheme-regulations-2014). |
 
 The agent runs on **`:3002`**. Start order: portal → MCP server → Ollama →
 agent. The legislation vector index must have been seeded at least once
