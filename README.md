@@ -93,9 +93,9 @@ Regulations (Northern Ireland) 1999, the Management of Health and Safety
 at Work Regulations (Northern Ireland) 2000, the Occupiers' Liability
 Act (Northern Ireland) 1957, and the Smoke, Heat and Carbon Monoxide
 Alarms for Private Tenancies Regulations (Northern Ireland) 2024, and the
-Houses in Multiple Occupation Act (Northern Ireland) 2016, and the
-Companies Act 2006 (UK-wide company law extending to NI) — all sourced from
-legislation.gov.uk.
+Houses in Multiple Occupation Act (Northern Ireland) 2016, the
+Rent (Northern Ireland) Order 1978, and the Companies Act 2006 (UK-wide
+company law extending to NI) — all sourced from legislation.gov.uk.
 
 ```mermaid
 flowchart LR
@@ -144,8 +144,15 @@ Design notes:
 # (Re)seed the legislation index — needs Ollama running
 npm run seed:law                          # uses the bundled data/ corpus
 npm run seed:law path/to/corpus.jsonl     # explicit corpus
-npm run seed:law --rebuild                # clean rebuild
+npm run seed:all                          # every data/*.jsonl, in one command
+npm run seed:law --rebuild                # clean rebuild (drop index first)
 ```
+
+The vector index lives in `mastra.db` (LibSQL), which is **gitignored** — it's a
+derived artifact, not source. The committed `data/*.jsonl` corpora are the
+single source of truth, so after a fresh clone run `npm run seed:all` once to
+rebuild the whole index (idempotent; deterministic chunk IDs mean re-runs
+overwrite cleanly).
 
 ### Seeding additional Acts (e.g. Landlord Registration Scheme Regulations 2014)
 
@@ -191,6 +198,9 @@ npm run seed:law data/nia_2016_hmo_chunks.jsonl
 
 # Same for the Companies Act 2006 (UK-wide company law, extends to NI)
 npm run seed:law data/ukpga_2006_companies_act_chunks.jsonl
+
+# Same for the Rent (Northern Ireland) Order 1978
+npm run seed:law data/nisi_1978_rent_chunks.jsonl
 ```
 
 The corpus file follows the standard format — one JSON record per provision:
@@ -259,7 +269,7 @@ graph LR
 | NIPP portal (`nipp-0111`) | `:3000` | The app being controlled; owns login, RBAC, all business logic |
 | Portal MCP server (`mastra-nipp-mcp`) | `:4112` | Translates MCP tool calls into authenticated portal API requests |
 | Ollama | `:11434` | Local LLM — chat model `Swift-Qwen3.8-27B-Q4_K_S:latest`, plus the embedding model (`nomic-embed-text`) for the RAG index |
-| Legislation corpus (JSONL) | `data/ni_legislation_chunks.jsonl`, `data/nisr_2014_landlord_registration_chunks.jsonl`, `data/nisr_2024_electrical_safety_chunks.jsonl`, `data/nisr_2004_gas_safety_chunks.jsonl`, `data/nisr_2008_epb_certificates_chunks.jsonl`, `data/nisr_1999_lopper_chunks.jsonl`, `data/nisi_1978_haswaw_chunks.jsonl`, `data/nisr_1999_puwer_chunks.jsonl`, `data/nisr_2000_mhsaw_chunks.jsonl`, `data/apni_1957_occupiers_liability_chunks.jsonl`, `data/nisr_2024_smoke_heat_co_alarms_chunks.jsonl`, `data/nia_2016_hmo_chunks.jsonl`, `data/ukpga_2006_companies_act_chunks.jsonl` | Pre-chunked NI property/housing statutes — offline input to `npm run seed:law` only; not needed at runtime. See [Seeding additional Acts](#seeding-additional-acts-e-g-landlord-registration-scheme-regulations-2014). |
+| Legislation corpus (JSONL) | `data/ni_legislation_chunks.jsonl`, `data/nisr_2014_landlord_registration_chunks.jsonl`, `data/nisr_2024_electrical_safety_chunks.jsonl`, `data/nisr_2004_gas_safety_chunks.jsonl`, `data/nisr_2008_epb_certificates_chunks.jsonl`, `data/nisr_1999_lopper_chunks.jsonl`, `data/nisi_1978_haswaw_chunks.jsonl`, `data/nisr_1999_puwer_chunks.jsonl`, `data/nisr_2000_mhsaw_chunks.jsonl`, `data/apni_1957_occupiers_liability_chunks.jsonl`, `data/nisr_2024_smoke_heat_co_alarms_chunks.jsonl`, `data/nia_2016_hmo_chunks.jsonl`, `data/ukpga_2006_companies_act_chunks.jsonl`, `data/nisi_1978_rent_chunks.jsonl` | Pre-chunked NI property/housing statutes — offline input to `npm run seed:law` only; not needed at runtime. See [Seeding additional Acts](#seeding-additional-acts-e-g-landlord-registration-scheme-regulations-2014). |
 
 The agent runs on **`:3002`**. Start order: portal → MCP server → Ollama →
 agent. The legislation vector index must have been seeded at least once
