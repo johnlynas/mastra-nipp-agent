@@ -99,7 +99,8 @@ company law extending to NI), the Tenancy Deposit Schemes Regulations
 (Northern Ireland) 2012, and the Digital Markets, Competition and Consumers
 Act 2024 and Consumer Rights Act 2015 (Turnover and Control) Regulations 2024
 (UK-wide), and the Estate Agents Act 1979 (UK-wide, extends to NI — estate agent
-fee disclosure under s.18) — all sourced from legislation.gov.uk.
+fee disclosure under s.18), and the Data Protection Act 2018 (UK-wide, extends
+to NI — personal data in property management) — all sourced from legislation.gov.uk.
 
 ```mermaid
 flowchart LR
@@ -214,6 +215,9 @@ npm run seed:law data/uksi_2024_1243_turnover_control_chunks.jsonl
 
 # Same for the Estate Agents Act 1979 (UK-wide, extends to NI — estate agent fee disclosure, s.18)
 npm run seed:law data/ukpga_1979_estate_agents_chunks.jsonl
+
+# Same for the Data Protection Act 2018 (UK-wide, extends to NI — personal data in property management)
+npm run seed:law data/ukpga_2018_data_protection_chunks.jsonl
 ```
 
 The corpus file follows the standard format — one JSON record per provision:
@@ -282,7 +286,7 @@ graph LR
 | NIPP portal (`nipp-0111`) | `:3000` | The app being controlled; owns login, RBAC, all business logic |
 | Portal MCP server (`mastra-nipp-mcp`) | `:4112` | Translates MCP tool calls into authenticated portal API requests |
 | Ollama | `:11434` | Local LLM — chat model `Swift-Qwen3.8-27B-Q4_K_S:latest`, plus the embedding model (`nomic-embed-text`) for the RAG index |
-| Legislation corpus (JSONL) | `data/ni_legislation_chunks.jsonl`, `data/nisr_2014_landlord_registration_chunks.jsonl`, `data/nisr_2024_electrical_safety_chunks.jsonl`, `data/nisr_2004_gas_safety_chunks.jsonl`, `data/nisr_2008_epb_certificates_chunks.jsonl`, `data/nisr_1999_lopper_chunks.jsonl`, `data/nisi_1978_haswaw_chunks.jsonl`, `data/nisr_1999_puwer_chunks.jsonl`, `data/nisr_2000_mhsaw_chunks.jsonl`, `data/apni_1957_occupiers_liability_chunks.jsonl`, `data/nisr_2024_smoke_heat_co_alarms_chunks.jsonl`, `data/nia_2016_hmo_chunks.jsonl`, `data/ukpga_2006_companies_act_chunks.jsonl`, `data/nisi_1978_rent_chunks.jsonl`, `data/nisr_2012_tenancy_deposit_chunks.jsonl`, `data/uksi_2024_1243_turnover_control_chunks.jsonl`, `data/ukpga_1979_estate_agents_chunks.jsonl` | Pre-chunked NI property/housing statutes — offline input to `npm run seed:law` only; not needed at runtime. See [Seeding additional Acts](#seeding-additional-acts-e-g-landlord-registration-scheme-regulations-2014). |
+| Legislation corpus (JSONL) | `data/ni_legislation_chunks.jsonl`, `data/nisr_2014_landlord_registration_chunks.jsonl`, `data/nisr_2024_electrical_safety_chunks.jsonl`, `data/nisr_2004_gas_safety_chunks.jsonl`, `data/nisr_2008_epb_certificates_chunks.jsonl`, `data/nisr_1999_lopper_chunks.jsonl`, `data/nisi_1978_haswaw_chunks.jsonl`, `data/nisr_1999_puwer_chunks.jsonl`, `data/nisr_2000_mhsaw_chunks.jsonl`, `data/apni_1957_occupiers_liability_chunks.jsonl`, `data/nisr_2024_smoke_heat_co_alarms_chunks.jsonl`, `data/nia_2016_hmo_chunks.jsonl`, `data/ukpga_2006_companies_act_chunks.jsonl`, `data/nisi_1978_rent_chunks.jsonl`, `data/nisr_2012_tenancy_deposit_chunks.jsonl`, `data/uksi_2024_1243_turnover_control_chunks.jsonl`, `data/ukpga_1979_estate_agents_chunks.jsonl`, `data/ukpga_2018_data_protection_chunks.jsonl` | Pre-chunked NI property/housing statutes — offline input to `npm run seed:law` only; not needed at runtime. See [Seeding additional Acts](#seeding-additional-acts-e-g-landlord-registration-scheme-regulations-2014). |
 
 The agent runs on **`:3002`**. Start order: portal → MCP server → Ollama →
 agent. The legislation vector index must have been seeded at least once
