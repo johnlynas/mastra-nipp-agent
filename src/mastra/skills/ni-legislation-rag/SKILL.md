@@ -7,7 +7,7 @@ description: Use when answering ANY question about Northern Ireland property, ho
 
 ## 1. What this is & when to use it
 
-You have a `legislation` tool: semantic (vector) search over the Northern Ireland property and housing statute corpus — **4589 in-force provisions** across 31 Acts/Orders, embedded with Ollama (`nomic-embed-text`) into a LibSQL vector index. Retrieval is two-stage: a wide candidate pool by cosine similarity, then an LLM relevance scorer that disambiguates overlapping provisions before the top results reach you.
+You have a `legislation` tool: semantic (vector) search over the Northern Ireland property and housing statute corpus — **4603 in-force provisions** across 31 Acts/Orders, embedded with Ollama (`nomic-embed-text`) into a LibSQL vector index. Retrieval is two-stage: a wide candidate pool by cosine similarity, then an LLM relevance scorer that disambiguates overlapping provisions before the top results reach you.
 
 **When to use it:** ANY question about tenant/landlord rights, tenancy deposits, notice to quit, fitness certificates, rent control, leasehold matters, housing associations, or NI property law in general.
 
@@ -50,7 +50,7 @@ The index holds exactly these Acts (provision counts as of the current corpus sn
 | 149 | Housing (NI) Order 1981 |
 | 136 | Private Tenancies (NI) Order 2006 |
 | 135 | Housing (NI) Order 1992 |
-| 101 | Health and Safety at Work (Northern Ireland) Order 1978 |
+| 102 | Health and Safety at Work (Northern Ireland) Order 1978 |
 | 84 | Estate Agents Act 1979 |
 | 77 | Housing (NI) Order 1983 |
 | 75 | Provision and Use of Work Equipment Regulations (Northern Ireland) 1999 |
@@ -65,14 +65,14 @@ The index holds exactly these Acts (provision counts as of the current corpus sn
 | 37 | Ground Rents Act (Northern Ireland) 2001 |
 | 37 | Management of Health and Safety at Work Regulations (Northern Ireland) 2000 |
 | 36 | Housing (Amendment) Act (NI) 2010 |
-| 33 | Leasehold (Enlargement and Extension) Act (Northern Ireland) 1971 |
 | 35 | Lifting Operations and Lifting Equipment Regulations (Northern Ireland) 1999 |
 | 34 | Housing (Amendment) Act (NI) 2011 |
+| 33 | Leasehold (Enlargement and Extension) Act (Northern Ireland) 1971 |
 | 30 | The Digital Markets, Competition and Consumers Act 2024 and Consumer Rights Act 2015 (Turnover and Control) Regulations 2024 |
+| 26 | The Tenancy Information Regulations (Northern Ireland) 2023 |
 | 23 | Conveyancing Act 1881 |
 | 16 | The Landlord Registration Scheme Regulations (Northern Ireland) 2014 |
 | 13 | The Electrical Safety Standards for Private Tenancies Regulations (Northern Ireland) 2024 |
-| 13 | The Tenancy Information Regulations (Northern Ireland) 2023 |
 | 7 | Occupiers' Liability Act (Northern Ireland) 1957 |
 | 4 | The Smoke, Heat and Carbon Monoxide Alarms for Private Tenancies Regulations (Northern Ireland) 2024 |
 
