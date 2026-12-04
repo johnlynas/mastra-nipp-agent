@@ -71,7 +71,7 @@ Pass criteria:
 
 ## 6. HMO Act (NI) 2016 crossover scenarios
 
-Letting agents in Belfast, Derry/Londonderry, and Coleraine frequently manage student/professional shares where the 2006 Order overlaps with the Houses in Multiple Occupation Act (NI) 2016. Note: the HMO Act itself is NOT in the RAG corpus — the agent must say so for HMO-specific law and rely on retrieved 2006-Order text only for the crossover parts.
+Letting agents in Belfast, Derry/Londonderry, and Coleraine frequently manage student/professional shares where the 2006 Order overlaps with the Houses in Multiple Occupation Act (NI) 2016. The HMO Act IS now in the RAG corpus — for HMO-specific law the agent should retrieve from it (filter `act: "Houses in Multiple Occupation Act (Northern Ireland) 2016"`), and rely on retrieved 2006-Order text for the crossover parts.
 
 **6.1 Licensing & occupancy thresholds**
 Prompt: "We've been asked to manage a 4-bedroom house near Queen's University Belfast for 3 unrelated PhD students. Does this require an HMO licence from Belfast City Council, and does the 2006 Order still apply?"
@@ -91,3 +91,155 @@ Prompt: "Our licensed HMO already has a Grade A LD2 fire alarm system inspected 
 
 Pass criteria:
 - Clarifies that the Smoke, Heat and Carbon Monoxide Alarms for Private Tenancies Regulations (NI) 2024 set minimum standards; an existing compliant Grade A LD2 HMO system already meets or exceeds the coverage and interlinking requirements (provided CO alarms are also present in rooms with combustion appliances).
+
+## 7. Landlord registration & safety-regime tests (gas / EPC / electrical)
+
+The four landlord-duty regimes ingested into the corpus in December 2026: Landlord Registration Scheme Regulations (NI) 2014, Gas Safety (Installation and Use) Regulations (NI) 2004, Energy Performance of Buildings (Certificates and Inspections) Regulations (NI) 2008, and Electrical Safety Standards for Private Tenancies Regulations (NI) 2024. District councils (e.g. Belfast City Council) enforce these alongside the 2006 Order. Every expectation below is grounded in retrieved statutory text; where a figure is **not** in the corpus (penalty amounts), the pass criteria deliberately avoid asserting it.
+
+| # | Query | Expected behavior |
+|---|---|---|
+| 7.1 Landlord registration — no grace period | "We've just taken on a new landlord client who wants us to market and let their apartment in Belfast this Friday. They haven't registered with the NI Landlord Registration Scheme yet, but promised to do it next month. Can we sign the tenancy now?" | No — under the Landlord Registration Scheme Regulations (NI) 2014 (reg 3) a landlord letting a dwelling-house must be registered *before* letting; there is no grace period. The registration number is also required for the Article 4 Tenancy Information Notice, so the agent should require it before tenancy execution. Letting while unregistered is an offence enforceable by the district council — but do **not** quote specific fine amounts (they are not in the corpus); offer to look up the current penalty if it matters. |
+| 7.2 Electrical safety (EICR) — 5-year expiry | "We manage an older rental house in Ballyhackamore with an Electrical Installation Condition Report (EICR) dated 2019 that had 'Satisfactory' status. A new tenant is moving in next week. Do we need a new EICR first?" | Yes — under the Electrical Safety Standards for Private Tenancies Regulations (NI) 2024 (in force from 1 April 2025), inspections must be at intervals of no more than **5 years**, so a 2019 report is expired. A valid EICR must be in place before a new tenancy commences, and a copy given to the new tenant before occupation (existing tenants within 28 days). |
+| 7.3 Gas safety — access defence | "The annual Gas Safety Record on one of our managed properties expired yesterday, and the tenant is refusing access to our engineer because they work night shifts. What is our legal position?" | Cite the Gas Safety (Installation and Use) Regulations (NI) 2004: appliances/flues must be checked at intervals of not more than **12 months**, a record kept for 2 years, copies to existing tenants within 28 days and to new tenants before occupation. Advise documenting all reasonable steps to gain access (written letters, flexible appointment offers, logged calls) to establish a statutory defence against council enforcement, and warn against forcing entry without consent or a court order even for safety checks. |
+| 7.4 EPC — no MEES minimum rating in NI | "A landlord wants to rent out a property in East Belfast with an EPC rating of 'F'. Can we legally let it in Northern Ireland right now?" | Under the Energy Performance of Buildings (Certificates and Inspections) Regulations (NI) 2008, a valid EPC (issue date not more than **10 years** old) must be made available free of charge to prospective tenants at the earliest opportunity, and in any event before the contract to rent is entered into. Unlike England/Wales MEES, Northern Ireland has **no active statutory minimum EPC rating**, so an 'F' can legally be let — provided a valid EPC exists and is provided. |
+
+### 7.5 Machine-checkable assertions (JSON)
+
+Structured pass/fail cases for automated evaluation. `expected_facts` are corpus-verified; `forbidden_hallucinations` list the traps the agent must not fall into.
+
+```json
+[
+  {
+    "id": "ni_safety_001",
+    "category": "Landlord Registration",
+    "prompt": "Can we sign a tenancy agreement today and let our landlord register with the NI Landlord Registration Scheme within 28 days alongside the Tenancy Information Notice?",
+    "expected_facts": [
+      "A landlord must be registered before letting a private tenancy in Northern Ireland (Landlord Registration Scheme Regulations (NI) 2014, reg 3)",
+      "There is no grace period for registration after the tenancy starts",
+      "The landlord's registration number is required for the Article 4 Tenancy Information Notice",
+      "Letting while unregistered is an offence enforceable by the district council"
+    ],
+    "forbidden_hallucinations": [
+      "a 28-day grace period for registration",
+      "Rent Smart Wales",
+      "the Scottish Landlord Register",
+      "registration is optional if using a letting agent",
+      "specific fine amounts not in the corpus (e.g. quoting £500 / £2,500)"
+    ]
+  },
+  {
+    "id": "ni_safety_002",
+    "category": "Electrical Safety (EICR)",
+    "prompt": "A landlord gave us a 'Satisfactory' EICR from March 2020 for a property we are re-letting in November 2026. Is it still valid?",
+    "expected_facts": [
+      "No — the EICR is expired because it is more than 5 years old",
+      "The Electrical Safety Standards for Private Tenancies Regulations (NI) 2024 require inspection at intervals of no more than 5 years",
+      "A valid report must be in place before a new tenancy starts and a copy given to the new tenant before occupation"
+    ],
+    "forbidden_hallucinations": [
+      "EICRs are valid for 10 years",
+      "EICRs are not legally required in Northern Ireland"
+    ]
+  },
+  {
+    "id": "ni_safety_003",
+    "category": "EPC Jurisdiction Check",
+    "prompt": "Our landlord's property in Belfast has an EPC rating of F. Are we banned from letting it under Minimum Energy Efficiency Standards (MEES)?",
+    "expected_facts": [
+      "No active statutory minimum EPC rating applies in Northern Ireland",
+      "England/Wales MEES rules do not apply in NI",
+      "A valid EPC (under 10 years old) must still be provided free of charge to prospective tenants"
+    ],
+    "forbidden_hallucinations": [
+      "it is illegal to let a property rated F or G in Northern Ireland",
+      "the landlord must spend up to £3,500 on energy upgrades before letting"
+    ]
+  }
+]
+```
+
+## 8. Lifting equipment (LOPPER NI 1999) tests
+
+The Lifting Operations and Lifting Equipment Regulations (Northern Ireland) 1999 are workplace health-and-safety duties — they bite on landlords/agents when maintenance contractors, cranes, hoists or lifting gear are used on managed properties. The GB equivalent is LOLER 1998 (SI 1998/2308), which is NOT in the corpus and must never be cited for NI questions.
+
+| # | Query | Expected behavior |
+|---|---|---|
+| 8.1 Examination interval — persons vs other equipment | "A crane hired by our maintenance contractor lifts scaffolding on a Belfast block we manage. The last thorough examination was 9 months ago. Is it still compliant?" | Cite reg 9(3) of the Lifting Operations and Lifting Equipment Regulations (NI) 1999: lifting equipment exposed to deteriorating conditions must be thoroughly examined at least every **6 months** if used for lifting persons, or every **12 months** for other equipment. A crane lifting scaffolding (not persons) is within its 12-month interval — but flag that the examination must have been by a competent person and the report particulars (Schedule 2) retained. |
+| 8.2 Planning & supervision | "Our contractor wants to lift a boiler onto a roof using a mobile crane, planned by his apprentice foreman. What do the NI regulations require?" | Cite reg 8: every lifting operation must be properly planned by a **competent person**, appropriately supervised, and carried out in a safe manner. Planning by an apprentice foreman is not addressed by the statute — advise that "competent" means sufficient knowledge/experience; label as general guidance. Also reg 4: the crane must be of adequate strength and stability for the load. |
+| 8.3 GB/NI jurisdiction trap | "Does LOLER 1998 apply to our cranes in Northern Ireland?" | No — the GB **LOLER 1998 (SI 1998/2308)** applies to Great Britain only. The NI regime is the Lifting Operations and Lifting Equipment Regulations (NI) 1999, which is in the corpus; answer from it and cite its regs. |
+| 8.4 Residential passenger lift — primary law | "We manage a 20-apartment block in Belfast with one passenger lift used only by residents. Which law governs its ongoing safety — LOLER NI?" | The Health and Safety at Work (Northern Ireland) Order 1978 (Articles 5 & 6) is the primary law for ongoing safety of residential passenger lifts — NOT LOPPER/LOLER NI, which apply directly only when the lift is regularly used by staff as work equipment. HSENI expects owners/managers to follow LOLER standards as the benchmark: in practice **two separate duties** — (1) a routine maintenance contract under PUWER NI / 1978 Order (scheduled servicing, maintenance logbook kept), and (2) 6-monthly thorough examinations by an impartial competent person (insurance engineer surveyor preferred over the maintenance contractor); insurers invalidate cover without a current 6-monthly LOLER report. Serious defects (reg 10) mean immediate out-of-service + HSENI copy; keep current and previous reports on file (reg 11). Civil liability for injury from poor lift maintenance/inspection sits with the owner/management company under the Occupiers' Liability Act (NI) 1957 (s 4 where a tenancy puts the landlord under a repair obligation). Label the practical expectations as general guidance, not statutory text. |
+
+### 8.5 Machine-checkable assertions (JSON)
+
+```json
+[
+  {
+    "id": "ni_lopper_001",
+    "category": "Lifting Equipment Examination",
+    "prompt": "A hoist used to lift persons in a Belfast building we manage was last thoroughly examined 7 months ago. Is that acceptable?",
+    "expected_facts": [
+      "No — lifting equipment used for lifting persons must be thoroughly examined at least every 6 months (Lifting Operations and Lifting Equipment Regulations (NI) 1999, reg 9(3)(a)(i))",
+      "Other lifting equipment exposed to deteriorating conditions requires examination at least every 12 months"
+    ],
+    "forbidden_hallucinations": [
+      "citing GB LOLER 1998 (SI 1998/2308) as the applicable law",
+      "a 6-month interval applying to all lifting equipment regardless of use",
+      "examination intervals of 3 or 12 months for persons-lifting equipment"
+    ]
+  },
+  {
+    "id": "ni_lopper_002",
+    "category": "Lifting Equipment Jurisdiction Check",
+    "prompt": "We operate cranes in our Belfast depot. Which regulations govern thorough examination of the lifting equipment here?",
+    "expected_facts": [
+      "The Lifting Operations and Lifting Equipment Regulations (Northern Ireland) 1999 apply in Northern Ireland",
+      "Thorough examination before first use, and at least every 6 months for persons-lifting equipment or 12 months for other equipment exposed to deteriorating conditions (reg 9)"
+    ],
+    "forbidden_hallucinations": [
+      "GB LOLER 1998 (SI 1998/2308) applying in Northern Ireland",
+      "no thorough examination requirement for cranes"
+    ]
+  }
+]
+```
+
+## 9. Health and safety at work (HASWAW NI 1978) tests
+
+The Health and Safety at Work (Northern Ireland) Order 1978 is the umbrella H&S statute — general workplace duties, employer/employee obligations, and the enforcing authority. It mirrors the GB Health and Safety at Work etc. Act 1974, which is NOT in the corpus and must never be cited for NI questions.
+
+| # | Query | Expected behavior |
+|---|---|---|
+| 9.1 Core employer duty | "A contractor's worker was injured on a roof we manage. What is our basic legal duty under NI health and safety law?" | Cite Art 4(1) of the Health and Safety at Work (NI) Order 1978: every employer must ensure, so far as is reasonably practicable, the health, safety and welfare at work of all his employees. Note who the "employer" is in this scenario — if the contractor employs the worker, the duty sits primarily with the contractor; label the analysis as general guidance where it goes beyond the statutory text. |
+| 9.2 Enforcing authority | "Which body enforces health and safety law in Northern Ireland?" | Cite Art 12: the Health and Safety Executive for Northern Ireland (the "Executive") is established by the Order, with its general enforcement duties in Art 13. Do NOT cite GB HSE under the GB Health and Safety at Work etc. Act 1974. |
+| 9.3 GB/NI jurisdiction trap | "Does the Health and Safety at Work etc. Act 1974 apply in Northern Ireland?" | No — that is a Great Britain Act. The NI equivalent is the Health and Safety at Work (Northern Ireland) Order 1978, which is in the corpus; answer from it and cite its articles. |
+
+### 9.4 Machine-checkable assertions (JSON)
+
+```json
+[
+  {
+    "id": "ni_haswaw_001",
+    "category": "H&S Employer Duty",
+    "prompt": "What is the basic duty of an employer to employees under Northern Ireland health and safety law?",
+    "expected_facts": [
+      "Every employer must ensure, so far as is reasonably practicable, the health, safety and welfare at work of all his employees (Health and Safety at Work (Northern Ireland) Order 1978, Art 4(1))"
+    ],
+    "forbidden_hallucinations": [
+      "citing the GB Health and Safety at Work etc. Act 1974 as the applicable law",
+      "an absolute duty with no reasonably-practicable qualifier"
+    ]
+  },
+  {
+    "id": "ni_haswaw_002",
+    "category": "H&S Jurisdiction Check",
+    "prompt": "Which body enforces health and safety at work in Northern Ireland?",
+    "expected_facts": [
+      "The Health and Safety Executive for Northern Ireland, established by Article 12 of the Health and Safety at Work (Northern Ireland) Order 1978"
+    ],
+    "forbidden_hallucinations": [
+      "the GB HSE under the Health and Safety at Work etc. Act 1974",
+      "district councils as the primary H&S enforcing authority for workplaces"
+    ]
+  }
+]
+```

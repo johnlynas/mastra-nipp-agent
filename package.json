@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed:law": "tsx --env-file=.env scripts/seed-legislation.ts",
+    "seed:all": "for f in data/*.jsonl; do npm run seed:law \"$f\" || exit 1; done",
     "postinstall": "node scripts/patch-picomatch-redos.cjs"
   },
   "dependencies": {
