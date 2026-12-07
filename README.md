@@ -80,8 +80,35 @@ The `legislation` tool grounds legal answers in retrieved statutory text
 instead of model memory. It searches a vector index of Northern Ireland
 property and housing law — Property (NI) Order 1997, Private Tenancies (NI)
 Order 2006, Private Tenancies Act (NI) 2022, the Housing (NI) Orders
-1981/1983/1986/1988/1992, the Housing (Amendment) Acts 2010/2011, and the
-Conveyancing Act 1881 — all sourced from legislation.gov.uk.
+1981/1983/1986/1988/1992, the Housing (Amendment) Acts 2010/2011, the
+Conveyancing Act 1881, the Landlord Registration Scheme Regulations
+(Northern Ireland) 2014, the Electrical Safety Standards for Private
+Tenancies Regulations (Northern Ireland) 2024, the Gas Safety
+(Installation and Use) Regulations (Northern Ireland) 2004, the Energy
+Performance of Buildings (Certificates and Inspections) Regulations
+(Northern Ireland) 2008, the Lifting Operations and Lifting Equipment
+Regulations (Northern Ireland) 1999, the Health and Safety at Work
+(Northern Ireland) Order 1978, the Provision and Use of Work Equipment
+Regulations (Northern Ireland) 1999, the Management of Health and Safety
+at Work Regulations (Northern Ireland) 2000, the Occupiers' Liability
+Act (Northern Ireland) 1957, and the Smoke, Heat and Carbon Monoxide
+Alarms for Private Tenancies Regulations (Northern Ireland) 2024, and the
+Houses in Multiple Occupation Act (Northern Ireland) 2016, the
+the Rent (Northern Ireland) Order 1978, the Companies Act 2006 (UK-wide
+company law extending to NI), the Tenancy Deposit Schemes Regulations
+(Northern Ireland) 2012, and the Digital Markets, Competition and Consumers
+Act 2024 and Consumer Rights Act 2015 (Turnover and Control) Regulations 2024
+(UK-wide), and the Estate Agents Act 1979 (UK-wide, extends to NI — estate agent
+fee disclosure under s.18), and the Data Protection Act 2018 (UK-wide, extends
+to NI — personal data in property management), and the Data (Use and Access)
+Act 2025 (UK-wide, extends to NI — access to customer/business data, digital
+verification services, the Information Commission), and the Ground Rents Act
+(Northern Ireland) 2001 (ground rent redemption on long leases/fee farm grants),
+and the Leasehold (Enlargement and Extension) Act (Northern Ireland) 1971
+(lease extension/enfranchisement, cross-referenced by the Ground Rents Act),
+and the Reporting of Injuries, Diseases and Dangerous Occurrences Regulations
+(Northern Ireland) 1997 (workplace injury/disease/dangerous-occurrence
+reporting) — all sourced from legislation.gov.uk.
 
 ```mermaid
 flowchart LR
@@ -130,8 +157,138 @@ Design notes:
 # (Re)seed the legislation index — needs Ollama running
 npm run seed:law                          # uses the bundled data/ corpus
 npm run seed:law path/to/corpus.jsonl     # explicit corpus
-npm run seed:law --rebuild                # clean rebuild
+npm run seed:all                          # every data/*.jsonl, in one command
+npm run seed:law --rebuild                # clean rebuild (drop index first)
 ```
+
+The vector index lives in `mastra.db` (LibSQL), which is **gitignored** — it's a
+derived artifact, not source. The committed `data/*.jsonl` corpora are the
+single source of truth, so after a fresh clone run `npm run seed:all` once to
+rebuild the whole index (idempotent; deterministic chunk IDs mean re-runs
+overwrite cleanly).
+
+### Seeding additional Acts (e.g. Landlord Registration Scheme Regulations 2014)
+
+The index is a single upsert-into-one-index design, so adding a new Act is
+just "ingest its JSONL alongside the existing corpus" — no separate index, no
+rebuild of the old data:
+
+```bash
+# Seed the Landlord Registration Scheme Regulations (NI) 2014 into the same
+# ni_legislation index. Idempotent: deterministic chunk IDs mean re-running
+# overwrites only this Act's chunks and leaves the other Acts untouched.
+npm run seed:law data/nisr_2014_landlord_registration_chunks.jsonl
+
+# Same for the Electrical Safety Standards for Private Tenancies Regulations (NI) 2024
+npm run seed:law data/nisr_2024_electrical_safety_chunks.jsonl
+
+# Same for the Gas Safety (Installation and Use) Regulations (NI) 2004
+npm run seed:law data/nisr_2004_gas_safety_chunks.jsonl
+
+# Same for the Energy Performance of Buildings (Certificates and Inspections) Regulations (NI) 2008
+npm run seed:law data/nisr_2008_epb_certificates_chunks.jsonl
+
+# Same for the Lifting Operations and Lifting Equipment Regulations (NI) 1999
+npm run seed:law data/nisr_1999_lopper_chunks.jsonl
+
+# Same for the Health and Safety at Work (Northern Ireland) Order 1978
+npm run seed:law data/nisi_1978_haswaw_chunks.jsonl
+
+# Same for the Provision and Use of Work Equipment Regulations (NI) 1999
+npm run seed:law data/nisr_1999_puwer_chunks.jsonl
+
+# Same for the Management of Health and Safety at Work Regulations (NI) 2000
+npm run seed:law data/nisr_2000_mhsaw_chunks.jsonl
+
+# Same for the Occupiers' Liability Act (Northern Ireland) 1957
+npm run seed:law data/apni_1957_occupiers_liability_chunks.jsonl
+
+# Same for the Smoke, Heat and Carbon Monoxide Alarms for Private Tenancies Regulations (NI) 2024
+npm run seed:law data/nisr_2024_smoke_heat_co_alarms_chunks.jsonl
+
+# Same for the Houses in Multiple Occupation Act (Northern Ireland) 2016
+npm run seed:law data/nia_2016_hmo_chunks.jsonl
+
+# Same for the Companies Act 2006 (UK-wide company law, extends to NI)
+npm run seed:law data/ukpga_2006_companies_act_chunks.jsonl
+
+# Same for the Rent (Northern Ireland) Order 1978
+npm run seed:law data/nisi_1978_rent_chunks.jsonl
+
+# Same for the Tenancy Deposit Schemes Regulations (NI) 2012
+npm run seed:law data/nisr_2012_tenancy_deposit_chunks.jsonl
+
+# Same for the DMCCA 2024 / Consumer Rights Act 2015 (Turnover and Control) Regulations 2024 (UK-wide)
+npm run seed:law data/uksi_2024_1243_turnover_control_chunks.jsonl
+
+# Same for the Estate Agents Act 1979 (UK-wide, extends to NI — estate agent fee disclosure, s.18)
+npm run seed:law data/ukpga_1979_estate_agents_chunks.jsonl
+
+# Same for the Data Protection Act 2018 (UK-wide, extends to NI — personal data in property management)
+npm run seed:law data/ukpga_2018_data_protection_chunks.jsonl
+
+# Same for the Data (Use and Access) Act 2025 (UK-wide, extends to NI — customer/business data access, Information Commission)
+npm run seed:law data/ukpga_2025_data_use_access_chunks.jsonl
+
+# Same for the Ground Rents Act (Northern Ireland) 2001 (ground rent redemption on long leases/fee farm grants)
+npm run seed:law data/nia_2001_ground_rents_chunks.jsonl
+
+# Same for the Leasehold (Enlargement and Extension) Act (Northern Ireland) 1971 (lease extension/enfranchisement — cross-referenced by the Ground Rents Act)
+npm run seed:law data/apni_1971_leasehold_chunks.jsonl
+
+# Same for the Reporting of Injuries, Diseases and Dangerous Occurrences Regulations (NI) 1997 (workplace injury/disease/dangerous-occurrence reporting)
+npm run seed:law data/nisr_1997_riddor_chunks.jsonl
+```
+
+The corpus file follows the standard format — one JSON record per provision:
+`{ "text": "<Act> — Section/Article <n>: \n<body>", "metadata": { act, section,
+sectionTitle?, status, sourceUrl } }`. To add a future Act from
+legislation.gov.uk, fetch its `data.xml`, extract each `<P1>` provision into
+that shape (keeping the per-provision `sourceUrl`), write it to
+`data/<slug>.jsonl`, and seed with the command above. Two things to keep in
+mind:
+
+- **`/made` can be empty.** Some older instruments (e.g. the Health and
+  Safety at Work (NI) Order 1978) have an unpopulated as-made body —
+  `/made/data.xml` returns `NumberOfProvisions="0"`. In that case use the
+  current-version `data.xml` and the current-version provision URLs
+  (`/article/N`, `/schedule/N/paragraph/M`) as `sourceUrl`. Repealed stubs
+  (". . .") are dropped by the pipeline automatically.
+
+- **Dedup priority.** The ingestion pipeline's principal-Act list
+  (`PRINCIPAL_ACTS` in [src/mastra/ingest-legislation.ts](./src/mastra/ingest-legislation.ts))
+  decides which copy wins when the same provision text appears in a principal
+  Order and an amending Act. A brand-new standalone Act (like the Landlord
+  Registration Scheme Regulations) has no such overlap, so it needs no changes
+  there — but if you add an *amending* Act, expect its wrapper sections to be
+  dropped when >70% of their text is already indexed under a principal.
+- **Skill corpus map.** After seeding, update the provision counts in
+  [src/mastra/skills/ni-legislation-rag/SKILL.md](./src/mastra/skills/ni-legislation-rag/SKILL.md)
+  (§3) so the agent's notion of "what's in the corpus" stays accurate.
+
+### Future corpus candidates (not yet ingested)
+
+Ranked by value-to-effort. Add only when a real user question needs one —
+the corpus is deliberately scoped to NI property/housing law plus the
+UK-wide statutes that extend to it, and GB-only equivalents are excluded on
+purpose (see the jurisdiction-trap notes in the skill).
+
+- **Tier 1 — closes live cross-references.**
+  - ~~Leasehold (Enlargement and Extension) Act (NI) 1971~~ — **now in corpus**
+    (`data/apni_1971_leasehold_chunks.jsonl`); it is the "Act of 1971" cited
+    throughout the Ground Rents Act.
+  - Landlord & Tenant Law Amendment Act (Ireland) 1860 (c.154) — carved out by
+    Ground Rents s.8(1)(b). **Blocked:** legislation.gov.uk serves no body text
+    for it (`NumberOfProvisions="0"`, metadata only, in both current and
+    `/enacted` versions), so it cannot be chunked from this source.
+- **Tier 2 — topically adjacent; add on demand.**
+  - Any specific housing "fitness"/repair Order not yet covered (the corpus
+    claims fitness-certificate coverage — confirm a backing provision exists
+    before relying on that claim).
+  - Conveyancing / sale-of-land NI Orders, if the portal takes on purchase-side work.
+- **Tier 3 — do NOT add.** GB-only equivalents (HMO Act 2004, Gas Safety Regs
+  1998, MEES/minimum-EPC-rating, Occupiers' Liability Act 1957 c.31) are Great
+  Britain law and are documented as jurisdiction traps in the skill.
 
 ## What's in this repo
 
@@ -173,7 +330,7 @@ graph LR
 | NIPP portal (`nipp-0111`) | `:3000` | The app being controlled; owns login, RBAC, all business logic |
 | Portal MCP server (`mastra-nipp-mcp`) | `:4112` | Translates MCP tool calls into authenticated portal API requests |
 | Ollama | `:11434` | Local LLM — chat model `Swift-Qwen3.8-27B-Q4_K_S:latest`, plus the embedding model (`nomic-embed-text`) for the RAG index |
-| Legislation corpus (JSONL) | `data/ni_legislation_chunks.jsonl` | Pre-chunked NI property/housing statutes — offline input to `npm run seed:law` only; not needed at runtime |
+| Legislation corpus (JSONL) | `data/ni_legislation_chunks.jsonl`, `data/nisr_2014_landlord_registration_chunks.jsonl`, `data/nisr_2024_electrical_safety_chunks.jsonl`, `data/nisr_2004_gas_safety_chunks.jsonl`, `data/nisr_2008_epb_certificates_chunks.jsonl`, `data/nisr_1999_lopper_chunks.jsonl`, `data/nisi_1978_haswaw_chunks.jsonl`, `data/nisr_1999_puwer_chunks.jsonl`, `data/nisr_2000_mhsaw_chunks.jsonl`, `data/apni_1957_occupiers_liability_chunks.jsonl`, `data/nisr_2024_smoke_heat_co_alarms_chunks.jsonl`, `data/nia_2016_hmo_chunks.jsonl`, `data/ukpga_2006_companies_act_chunks.jsonl`, `data/nisi_1978_rent_chunks.jsonl`, `data/nisr_2012_tenancy_deposit_chunks.jsonl`, `data/uksi_2024_1243_turnover_control_chunks.jsonl`, `data/ukpga_1979_estate_agents_chunks.jsonl`, `data/ukpga_2018_data_protection_chunks.jsonl`, `data/ukpga_2025_data_use_access_chunks.jsonl`, `data/nia_2001_ground_rents_chunks.jsonl`, `data/apni_1971_leasehold_chunks.jsonl`, `data/nisr_1997_riddor_chunks.jsonl` | Pre-chunked NI property/housing statutes — offline input to `npm run seed:law` only; not needed at runtime. See [Seeding additional Acts](#seeding-additional-acts-e-g-landlord-registration-scheme-regulations-2014). |
 
 The agent runs on **`:3002`**. Start order: portal → MCP server → Ollama →
 agent. The legislation vector index must have been seeded at least once
