@@ -25,6 +25,7 @@ const acts: Array<[string, number]> = [
   ['Companies Act 2006', 1960],
   ['Data Protection Act 2018', 1025],
   ['Data (Use and Access) Act 2025', 313],
+  ['Reporting of Injuries, Diseases and Dangerous Occurrences Regulations (Northern Ireland) 1997', 181],
   ['Houses in Multiple Occupation Act (Northern Ireland) 2016', 152],
   ['Housing (NI) Order 1981', 149],
   ['Private Tenancies (NI) Order 2006', 136],
@@ -85,6 +86,6 @@ for (const f of readdirSync(dataDir)) {
   const n = readFileSync(path.join(dataDir, f), 'utf8').trim().split('\n').length;
   fileTotal += n;
 }
-console.log(`\ncorpus files total provisions: ${fileTotal} (SKILL.md says 4916)`);
+console.log(`\ncorpus files total provisions: ${fileTotal} (SKILL.md says 5097)`);
 console.log(failures === 0 ? '\nALL ACTS RETRIEVABLE' : `\n${failures} ACT(S) FAILED`);
-process.exit(failures === 0 && fileTotal === 4916 ? 0 : 1);
+process.exit(failures === 0 && fileTotal === 5097 ? 0 : 1);
